@@ -487,8 +487,12 @@ class GzipDecoder(_CodecBase):
         _validate_optional_positive_int(max_decompressed_size, "max_decompressed_size")
         self._output_chunk_size = output_chunk_size
         _validate_optional_positive_int(max_members, "max_members")
-        self._max_decompressed_size = max_decompressed_size
-        self._max_members = max_members
+        # Both limits share one attribute on purpose. On CPython 3.14 a 28th
+        # instance attribute moved decoder instances out of the compact
+        # shared-key layout, which slowed every attribute access and cost
+        # about 3% on streams of many small members (PR #248). Keep the
+        # attribute count down; tests/test_max_members.py guards the layout.
+        self._limits = (max_decompressed_size, max_members)
         self._collect_member_info = validated_collect_member_info
         self._pending = _InputQueue(_INFLATE_INPUT_WINDOW)
         self._inflate_input: bytes | None = None
@@ -610,7 +614,7 @@ class GzipDecoder(_CodecBase):
             _INFLATE_OUTPUT_BATCH,
             max(_INFLATE_OUTPUT_MIN_BATCH, self._output_chunk_size),
         )
-        limit = self._max_decompressed_size
+        limit = self._limits[0]
         if limit is None:
             return batch
         remaining = limit - self._uncompressed_size
@@ -620,7 +624,7 @@ class GzipDecoder(_CodecBase):
 
     def _account_output(self, output: bytes) -> None:
         size = len(output)
-        limit = self._max_decompressed_size
+        limit = self._limits[0]
         if limit is not None and self._uncompressed_size >= limit:
             raise OSError(
                 f"decompressed output exceeded max_decompressed_size "
@@ -703,7 +707,7 @@ class GzipDecoder(_CodecBase):
         assert parser is not None
         parser.reset()
         self._engine = None
-        limit = self._max_members
+        limit = self._limits[1]
         if limit is not None and self._member_count >= limit:
             # Checked here, once per member, so the header path stays as it
             # was for streams without a limit.
@@ -826,7 +830,7 @@ class GzipDecoder(_CodecBase):
                 if not self._pending:
                     break
                 raise OSError(
-                    f"gzip stream exceeded max_members ({self._max_members}): "
+                    f"gzip stream exceeded max_members ({self._limits[1]}): "
                     f"input continues at compressed offset "
                     f"{self._consumed_size}"
                 )
