@@ -205,9 +205,12 @@ Notes:
 The project uses GitHub Actions which tests against Python 3.11 through 3.15.
 Linux runs the full version sweep; Windows runs 3.12 and 3.14 and macOS runs
 3.14 to guard platform-specific paths (e.g. `os.linesep` newline
-translation). The macOS build leg also reruns the suite with zlib-ng; keep
-macOS jobs to about two per run, because GitHub runs few macOS jobs at a time
-per account and queued ones have been cancelled before starting.
+translation). The macOS build leg also reruns the suite with zlib-ng and runs
+the macOS installed-wheel check on Python 3.12 (`.github/actions/installed-artifact`, shared
+with the `installed-artifacts` matrix). Keep it the only macOS job per run:
+GitHub runs few macOS jobs at a time per account, and when runs queued two, it
+cancelled one before it started 15 times in four weeks, each needing a manual
+rerun.
 
 The Linux 3.15 leg installs uv's managed CPython 3.15.0 (`uv venv
 --managed-python`, with `UV_PYTHON` pointing `uv pip install --system` at

@@ -92,8 +92,9 @@ jobs:
     # version sweep, 3.11 to 3.15; Windows runs the oldest-common (3.12) and
     # 3.14 versions to guard platform-specific paths (e.g. os.linesep newline
     # translation in text mode, path handling) without the full sweep's cost.
-    # macOS runs 3.14 only: GitHub runs few macOS jobs at a time per account,
-    # and with more macOS legs queued jobs were cancelled before they started.
+    # macOS runs 3.14 only, and is the only macOS job in the workflow: GitHub
+    # runs few macOS jobs at a time per account, and with more macOS jobs
+    # queued, some were cancelled before they started.
     strategy:
       fail-fast: false
       matrix:
@@ -111,6 +112,7 @@ jobs:
     steps:
       # Step 1: Checks out your repository under $GITHUB_WORKSPACE, so your job can access it
       - name: Check out repository
+        id: checkout
         uses: actions/checkout@v7.0.1
 
       # Step 2: Sets up the specific version of Python from the matrix
@@ -121,6 +123,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Set up uv
+        id: setup-uv
         uses: astral-sh/setup-uv@v10.4.0
 
       # actions/setup-python does not offer 3.15.0 yet, so the 3.15 leg uses
@@ -178,6 +181,33 @@ jobs:
       - name: Run tests with zlib-ng active (macOS)
         if: matrix.os == 'macos-latest'
         run: pytest -q
+
+      # The macOS installed-wheel check runs here rather than as a second
+      # macOS job: when a run queued two macOS jobs, GitHub repeatedly
+      # cancelled one before it got a runner, blocking merges until a manual
+      # rerun. update-environment: false keeps 3.14 as this leg's python.
+      # !cancelled() keeps the check independent of the suites above, as it
+      # was when it ran as its own job: a test failure doesn't skip it.
+      - name: Set up Python 3.12 (macOS installed-wheel check)
+        if: matrix.os == 'macos-latest' && !cancelled()
+        id: python-312
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+          update-environment: false
+
+      - name: Check installed wheel on Python 3.12 (macOS)
+        if: >-
+          matrix.os == 'macos-latest' && !cancelled()
+          && steps.checkout.outcome == 'success'
+          && steps.setup-uv.outcome == 'success'
+          && steps.python-312.outcome == 'success'
+        uses: ./.github/actions/installed-artifact
+        with:
+          python: ${{ steps.python-312.outputs.python-path }}
+          artifact: wheel
+          mode: base
+          evidence-name: installed-wheel-macos-latest-3.12-base
 
       # The coverage-comment job reuses this leg's coverage data instead of
       # re-running the suite. relative_files = true in [tool.coverage.run]
@@ -400,6 +430,7 @@ jobs:
   # Build and install release artifacts into clean environments outside the
   # checkout. The Python 3.11 minimum wheel row is covered above; this matrix
   # adds latest/base, fast, both artifact types, and platform packaging paths.
+  # The macOS wheel check runs inside the macOS build leg instead (see there).
   installed-artifacts:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
@@ -418,11 +449,6 @@ jobs:
             mode: fast
             run_examples: false
           - os: windows-latest
-            python-version: "3.12"
-            artifact: wheel
-            mode: base
-            run_examples: false
-          - os: macos-latest
             python-version: "3.12"
             artifact: wheel
             mode: base
@@ -449,98 +475,14 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@v10.4.0
 
-      - name: Build candidate ${{ matrix.artifact }}
-        shell: bash
-        run: |
-          uv build --${{ matrix.artifact }} --out-dir dist
-          ARTIFACT_KIND=${{ matrix.artifact }} python -c '
-          import os
-          from pathlib import Path
-          suffix = ".whl" if os.environ["ARTIFACT_KIND"] == "wheel" else ".tar.gz"
-          paths = sorted(Path("dist").glob(f"*{suffix}"))
-          if len(paths) != 1:
-              raise SystemExit(f"expected one {suffix} artifact, got {paths!r}")
-          with Path(os.environ["GITHUB_ENV"]).open("a", encoding="utf-8") as output:
-              print(f"ARTIFACT_PATH={paths[0].resolve()}", file=output)
-          '
-
-      - name: Create clean environment outside checkout
-        shell: bash
-        run: |
-          environment_root="$RUNNER_TEMP/aiogzip-artifact-venv"
-          uv venv --python "${{ matrix.python-version }}" "$environment_root"
-          if [[ "$RUNNER_OS" == "Windows" ]]; then
-            artifact_python="$environment_root/Scripts/python.exe"
-          else
-            artifact_python="$environment_root/bin/python"
-          fi
-          echo "ARTIFACT_PYTHON=$artifact_python" >> "$GITHUB_ENV"
-
-      - name: Install artifact and latest runtime dependencies
-        shell: bash
-        run: |
-          uv pip install --python "$ARTIFACT_PYTHON" \
-            pytest pytest-asyncio pytest-timeout aiofiles aiocsv
-          if [[ "${{ matrix.mode }}" == "fast" ]]; then
-            uv pip install --python "$ARTIFACT_PYTHON" zlib-ng
-          fi
-          uv pip install --python "$ARTIFACT_PYTHON" \
-            --no-deps "$ARTIFACT_PATH"
-
-      - name: Attest installed runtime outside checkout
-        shell: bash
-        run: |
-          run_directory="$RUNNER_TEMP/aiogzip-runtime-report"
-          mkdir -p "$run_directory"
-          cd "$run_directory"
-          "$ARTIFACT_PYTHON" \
-            "$GITHUB_WORKSPACE/scripts/report_runtime_versions.py" \
-            --mode "${{ matrix.mode == 'fast' && 'fast' || 'csv' }}" --latest \
-            --require-installed-artifact \
-            --output "$GITHUB_WORKSPACE/runtime-report.json"
-
-      - name: Smoke installed artifact outside checkout
-        shell: bash
-        run: |
-          run_directory="$RUNNER_TEMP/aiogzip-artifact-run"
-          mkdir -p "$run_directory"
-          package_version="$("$ARTIFACT_PYTHON" -c \
-            'import importlib.metadata; print(importlib.metadata.version("aiogzip"))')"
-          cd "$run_directory"
-          "$ARTIFACT_PYTHON" \
-            "$GITHUB_WORKSPACE/scripts/smoke_installed_artifact.py" \
-            --expected-version "$package_version" \
-            --expected-engine "${{ matrix.mode == 'fast' && 'zlib-ng' || 'stdlib-zlib' }}" \
-            --require-aiocsv \
-            --artifact "$ARTIFACT_PATH" \
-            --artifact-kind "${{ matrix.artifact }}" \
-            --repository-root "$GITHUB_WORKSPACE" \
-            --api-script "$GITHUB_WORKSPACE/scripts/capture_public_api.py" \
-            --api-manifest "$GITHUB_WORKSPACE/tests/data/public_api_2_1.json" \
-            --report-output "$GITHUB_WORKSPACE/artifact-report.json"
-
-      - name: Run maintained example success and failure scenarios
-        if: matrix.run_examples
-        shell: bash
-        run: |
-          run_directory="$RUNNER_TEMP/aiogzip-example-runner"
-          mkdir -p "$run_directory"
-          cd "$run_directory"
-          "$ARTIFACT_PYTHON" \
-            "$GITHUB_WORKSPACE/scripts/run_maintained_examples.py" \
-            --repository-root "$GITHUB_WORKSPACE" \
-            --report-output "$GITHUB_WORKSPACE/example-report.json"
-
-      - name: Upload artifact validation evidence
-        if: always()
-        uses: actions/upload-artifact@v7.0.2
+      - name: Check installed ${{ matrix.artifact }}
+        uses: ./.github/actions/installed-artifact
         with:
-          name: installed-${{ matrix.artifact }}-${{ matrix.os }}-${{ matrix.python-version }}-${{ matrix.mode }}
-          path: |
-            artifact-report.json
-            example-report.json
-            runtime-report.json
-          if-no-files-found: warn
+          python: ${{ matrix.python-version }}
+          artifact: ${{ matrix.artifact }}
+          mode: ${{ matrix.mode }}
+          run-examples: ${{ matrix.run_examples }}
+          evidence-name: installed-${{ matrix.artifact }}-${{ matrix.os }}-${{ matrix.python-version }}-${{ matrix.mode }}
 
   # Posts the coverage comment from the ubuntu/3.12 build leg's uploaded
   # .coverage data — no dependency install or duplicate test run needed.

@@ -1,0 +1,153 @@
+name: Check an installed release artifact
+description: >-
+  Build one wheel or sdist, install it into a clean environment outside the
+  checkout, attest the runtime, smoke the installed package and upload the
+  evidence. The caller checks out the repository and sets up uv first. Used by
+  the installed-artifacts matrix and by the macOS build leg, which runs it
+  in-job so each CI run queues only one macOS job.
+
+inputs:
+  python:
+    description: Interpreter for the clean environment (a version or a path).
+    required: true
+  artifact:
+    description: "Artifact kind: wheel or sdist."
+    required: true
+  mode:
+    description: "Runtime mode: base or fast."
+    required: true
+  run-examples:
+    description: Also run the maintained example scenarios ("true" or "false").
+    required: false
+    default: "false"
+  evidence-name:
+    description: Name of the uploaded evidence artifact.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # Values pass between steps as step outputs, not GITHUB_ENV, so none of
+    # them leak into the caller's later steps.
+    - name: Build candidate ${{ inputs.artifact }}
+      id: build
+      shell: bash
+      env:
+        ARTIFACT_KIND: ${{ inputs.artifact }}
+        ARTIFACT_INTERPRETER: ${{ inputs.python }}
+      run: |
+        out_dir="$RUNNER_TEMP/aiogzip-installed-dist"
+        # Build with the same interpreter the clean environment uses; the
+        # caller's python on PATH may be a different version.
+        uv build --python "$ARTIFACT_INTERPRETER" "--$ARTIFACT_KIND" --out-dir "$out_dir"
+        OUT_DIR="$out_dir" python -c '
+        import os
+        from pathlib import Path
+        suffix = ".whl" if os.environ["ARTIFACT_KIND"] == "wheel" else ".tar.gz"
+        paths = sorted(Path(os.environ["OUT_DIR"]).glob(f"*{suffix}"))
+        if len(paths) != 1:
+            raise SystemExit(f"expected one {suffix} artifact, got {paths!r}")
+        with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
+            print(f"artifact-path={paths[0].resolve()}", file=output)
+        '
+
+    - name: Create clean environment outside checkout
+      id: venv
+      shell: bash
+      env:
+        ARTIFACT_INTERPRETER: ${{ inputs.python }}
+      run: |
+        environment_root="$RUNNER_TEMP/aiogzip-artifact-venv"
+        uv venv --python "$ARTIFACT_INTERPRETER" "$environment_root"
+        if [[ "$RUNNER_OS" == "Windows" ]]; then
+          artifact_python="$environment_root/Scripts/python.exe"
+        else
+          artifact_python="$environment_root/bin/python"
+        fi
+        echo "artifact-python=$artifact_python" >> "$GITHUB_OUTPUT"
+        # Evidence goes to its own directory so it cannot overwrite the
+        # caller's runtime-report.json.
+        mkdir -p "$GITHUB_WORKSPACE/installed-artifact-evidence"
+
+    - name: Install artifact and latest runtime dependencies
+      shell: bash
+      env:
+        ARTIFACT_PATH: ${{ steps.build.outputs.artifact-path }}
+        ARTIFACT_PYTHON: ${{ steps.venv.outputs.artifact-python }}
+        ARTIFACT_MODE: ${{ inputs.mode }}
+      run: |
+        uv pip install --python "$ARTIFACT_PYTHON" \
+          pytest pytest-asyncio pytest-timeout aiofiles aiocsv
+        if [[ "$ARTIFACT_MODE" == "fast" ]]; then
+          uv pip install --python "$ARTIFACT_PYTHON" zlib-ng
+        fi
+        uv pip install --python "$ARTIFACT_PYTHON" \
+          --no-deps "$ARTIFACT_PATH"
+
+    - name: Attest installed runtime outside checkout
+      shell: bash
+      env:
+        ARTIFACT_PYTHON: ${{ steps.venv.outputs.artifact-python }}
+        EVIDENCE_DIR: ${{ github.workspace }}/installed-artifact-evidence
+        REPORT_MODE: ${{ inputs.mode == 'fast' && 'fast' || 'csv' }}
+      run: |
+        run_directory="$RUNNER_TEMP/aiogzip-runtime-report"
+        mkdir -p "$run_directory"
+        cd "$run_directory"
+        "$ARTIFACT_PYTHON" \
+          "$GITHUB_WORKSPACE/scripts/report_runtime_versions.py" \
+          --mode "$REPORT_MODE" --latest \
+          --require-installed-artifact \
+          --output "$EVIDENCE_DIR/runtime-report.json"
+
+    - name: Smoke installed artifact outside checkout
+      shell: bash
+      env:
+        ARTIFACT_PATH: ${{ steps.build.outputs.artifact-path }}
+        ARTIFACT_PYTHON: ${{ steps.venv.outputs.artifact-python }}
+        EVIDENCE_DIR: ${{ github.workspace }}/installed-artifact-evidence
+        ARTIFACT_KIND: ${{ inputs.artifact }}
+        EXPECTED_ENGINE: ${{ inputs.mode == 'fast' && 'zlib-ng' || 'stdlib-zlib' }}
+      run: |
+        run_directory="$RUNNER_TEMP/aiogzip-artifact-run"
+        mkdir -p "$run_directory"
+        package_version="$("$ARTIFACT_PYTHON" -c \
+          'import importlib.metadata; print(importlib.metadata.version("aiogzip"))')"
+        cd "$run_directory"
+        "$ARTIFACT_PYTHON" \
+          "$GITHUB_WORKSPACE/scripts/smoke_installed_artifact.py" \
+          --expected-version "$package_version" \
+          --expected-engine "$EXPECTED_ENGINE" \
+          --require-aiocsv \
+          --artifact "$ARTIFACT_PATH" \
+          --artifact-kind "$ARTIFACT_KIND" \
+          --repository-root "$GITHUB_WORKSPACE" \
+          --api-script "$GITHUB_WORKSPACE/scripts/capture_public_api.py" \
+          --api-manifest "$GITHUB_WORKSPACE/tests/data/public_api_2_1.json" \
+          --report-output "$EVIDENCE_DIR/artifact-report.json"
+
+    - name: Run maintained example success and failure scenarios
+      if: inputs.run-examples == 'true'
+      shell: bash
+      env:
+        ARTIFACT_PYTHON: ${{ steps.venv.outputs.artifact-python }}
+        EVIDENCE_DIR: ${{ github.workspace }}/installed-artifact-evidence
+      run: |
+        run_directory="$RUNNER_TEMP/aiogzip-example-runner"
+        mkdir -p "$run_directory"
+        cd "$run_directory"
+        "$ARTIFACT_PYTHON" \
+          "$GITHUB_WORKSPACE/scripts/run_maintained_examples.py" \
+          --repository-root "$GITHUB_WORKSPACE" \
+          --report-output "$EVIDENCE_DIR/example-report.json"
+
+    - name: Upload artifact validation evidence
+      if: always()
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: ${{ inputs.evidence-name }}
+        path: |
+          installed-artifact-evidence/artifact-report.json
+          installed-artifact-evidence/example-report.json
+          installed-artifact-evidence/runtime-report.json
+        if-no-files-found: warn
