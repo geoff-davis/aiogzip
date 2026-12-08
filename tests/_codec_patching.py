@@ -41,6 +41,12 @@ def codec_state(codec: object) -> Dict[str, Any]:
     state: Dict[str, Any] = {}
     for cls in type(codec).__mro__:
         for name, member in vars(cls).items():
-            if isinstance(member, MemberDescriptorType) and hasattr(codec, name):
-                state[name] = getattr(codec, name)
+            if not isinstance(member, MemberDescriptorType):
+                continue
+            # Read through the descriptor so a class attribute or
+            # __getattr__ cannot mask or invent a slot value.
+            try:
+                state[name] = member.__get__(codec, type(codec))
+            except AttributeError:
+                continue
     return state
