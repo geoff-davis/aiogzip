@@ -991,6 +991,8 @@ until the entire stream is known to be valid.</p>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="p">):</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="k">await</span> <span class="n">consume</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
 </code></pre></div>
+<p><code>max_members</code> limits the number of gzip members in the same call; input that
+continues after that many raises <code>OSError</code>.</p>
 <p>The codec is limited to the remaining allowance plus one byte on each inflate
 call, so overflow is detected without first materializing an arbitrarily large
 expansion. Exceeding the limit raises <code>OSError</code>.</p>
@@ -1019,8 +1021,8 @@ state: discard it and start a new stream if needed.</p>
 <p>Each returned iterator is single-consumer. Do not issue overlapping <code>anext()</code>
 calls from multiple tasks; normal async-generator concurrency protection raises
 <code>RuntimeError</code> instead of allowing codec-state corruption.</p>
-<p>Argument validation for <code>source</code>, <code>output_chunk_size</code>, and
-<code>max_decompressed_size</code> happens when <code>decompress_chunks()</code> is called. Source
+<p>Argument validation for <code>source</code>, <code>output_chunk_size</code>,
+<code>max_decompressed_size</code> and <code>max_members</code> happens when <code>decompress_chunks()</code> is called. Source
 item errors, corruption, I/O-like source failures, and cancellation occur while
 the iterator is consumed.</p>
 <h2 id="compressing">Compressing</h2>

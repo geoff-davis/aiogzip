@@ -908,8 +908,9 @@ not compatibility promises.</p>
   continue to narrow to their respective file classes, while dynamic mode
   strings return the documented union.</li>
 <li>Public exception types and inheritance are frozen. Only message prefixes
-  explicitly identified as stable are covered; currently that is
-  <code>decompressed output exceeded max_decompressed_size</code>. Complete messages
+  explicitly identified as stable are covered; currently those are
+  <code>decompressed output exceeded max_decompressed_size</code> and, from 2.1.0,
+  <code>gzip stream exceeded max_members</code>. Complete messages
   containing offsets, sizes, member numbers, engine names, or platform text
   may change.</li>
 <li>Public dataclass names, field order, field names, defaults, annotations, and

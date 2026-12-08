@@ -1197,21 +1197,29 @@ bounded batches when per-record sink-failure boundaries are unnecessary:</p>
 catch a write error and continue the same writer: the incomplete gzip member
 is poisoned and must be discarded.</p>
 <h2 id="processing-untrusted-gzip-input">Processing untrusted gzip input</h2>
-<p>Set an application-appropriate decompressed-size ceiling:</p>
+<p>Set an application-appropriate decompressed-size ceiling, and a member
+ceiling next to it:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">aiogzip</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">async</span> <span class="k">with</span> <span class="n">aiogzip</span><span class="o">.</span><span class="n">open</span><span class="p">(</span>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="s2">"uploaded-data.gz"</span><span class="p">,</span>
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="s2">"rb"</span><span class="p">,</span>
 <a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="n">max_decompressed_size</span><span class="o">=</span><span class="mi">100</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">,</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="k">while</span> <span class="n">chunk</span> <span class="o">:=</span> <span class="k">await</span> <span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">64</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">):</span>
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>        <span class="k">await</span> <span class="n">process</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="n">max_members</span><span class="o">=</span><span class="mi">1_000</span><span class="p">,</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="k">while</span> <span class="n">chunk</span> <span class="o">:=</span> <span class="k">await</span> <span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">64</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">):</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>        <span class="k">await</span> <span class="n">process</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
 </code></pre></div>
-<p>The right limit depends on the file format, account quotas, and available
-resources. Crossing it raises <code>OSError</code>; the inflater is bounded to the
-remaining allowance plus one byte for overflow detection instead of first
-allocating the complete expanded payload.</p>
+<p>The right limits depend on the file format, account quotas, and available
+resources. Crossing the size limit raises <code>OSError</code>; the inflater is bounded
+to the remaining allowance plus one byte for overflow detection instead of
+first allocating the complete expanded payload.</p>
+<p><code>max_members</code> covers what the size limit cannot see. An empty gzip member is
+20 bytes of input and no output, so a small file can hold a very large number
+of them. A file written through a single aiogzip handle has one member. Files built
+by appending or concatenating gzip files, and block formats such as <code>bgzip</code>,
+have many, so choose a count that fits the files you expect. Input that continues after
+that many members raises <code>OSError</code> before the next header is parsed.</p>
 <p>A small file read, such as <code>read(1)</code> or <code>peek(1)</code>, can inflate and retain much
 more plaintext than it returns. The file wrapper drains the compressed input
 it has already accepted; a highly compressible file can fit in a single source
@@ -1228,9 +1236,13 @@ validation scan while discarding decompressed bytes:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">aiogzip</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="s2">"uploaded-data.gz"</span><span class="p">,</span>
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="n">max_decompressed_size</span><span class="o">=</span><span class="mi">100</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">,</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="p">)</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">uncompressed_size</span><span class="p">)</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">max_members</span><span class="o">=</span><span class="mi">1_000</span><span class="p">,</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="p">)</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">uncompressed_size</span><span class="p">)</span>
 </code></pre></div>
+<p><code>inspect()</code> keeps a record for every member, so always give it <code>max_members</code>
+on untrusted input: without it, memory grows with a count the sender
+controls.</p>
 <h2 id="reproducible-gzip-output">Reproducible gzip output</h2>
 <p>The gzip header timestamp and embedded filename both affect output bytes. Set
 <code>mtime</code> and <code>original_filename</code> explicitly when output must be identical even

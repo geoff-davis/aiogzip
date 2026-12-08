@@ -1037,6 +1037,11 @@ system text may vary.</p>
 <td>Message starts with <code>"decompressed output exceeded max_decompressed_size"</code>.</td>
 </tr>
 <tr>
+<td><code>max_members</code> exceeded</td>
+<td><code>OSError</code> (not <code>BadGzipFile</code>)</td>
+<td>Message starts with <code>"gzip stream exceeded max_members"</code>.</td>
+</tr>
+<tr>
 <td>Wrong argument types / values</td>
 <td><code>TypeError</code> / <code>ValueError</code></td>
 <td>Raised eagerly at the call with a corrective message.</td>
@@ -1364,6 +1369,10 @@ its stable message prefix:</p>
 <a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="k">else</span><span class="p">:</span>
 <a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>        <span class="k">raise</span>
 </code></pre></div>
+<p>The member limit works the same way. Input that continues after
+<code>max_members</code> members raises a plain <code>OSError</code> whose message starts with
+<code>gzip stream exceeded max_members</code>. It is raised before the next header is
+read, so it does not say whether the rest of the input is valid gzip.</p>
 <h2 id="where-errors-surface">Where errors surface</h2>
 <p>Decompressed bytes reach the caller in one of three states:</p>
 <ul>

@@ -923,6 +923,11 @@ byte is emitted before a later advancement raises <code>OSError</code> for the f
 over the limit. That probe byte is not yielded and is not included in
 <code>uncompressed_size</code>, CRC-32, or ISIZE accounting. Corrupt, truncated, or
 malformed gzip data raises <code>gzip.BadGzipFile</code>.</p>
+<p><code>max_members</code> is a positive-integer limit on the number of members. Once that
+many have been validated, any further input other than zero padding raises
+<code>OSError</code> before the next header is parsed, so with
+<code>collect_member_info=True</code> no record or header metadata is kept for it.
+<code>member_count</code> and <code>members</code> still describe the members that completed.</p>
 <p>Pass <code>collect_member_info=True</code> when member metadata is needed. After each
 member's trailer is validated, <code>members</code> gains a <code>GzipMemberInfo</code> entry and
 <code>member_count</code> advances. Metadata for an incomplete or corrupt member is never
