@@ -462,6 +462,11 @@ class GzipDecoder(_CodecBase):
     trailer-validated members survive a later failure or explicit discard;
     :attr:`finished` remains the whole-stream validation indicator.
 
+    ``max_members`` bounds the number of members. Input that continues after
+    that many complete members raises ``OSError`` before the next header is
+    parsed, so no record or header metadata is kept for it. Trailing zero
+    padding does not count.
+
     Methods return bounded lazy iterators that must be exhausted. This class
     performs no I/O or executor offload and is not thread-safe.
     """
@@ -472,6 +477,7 @@ class GzipDecoder(_CodecBase):
         output_chunk_size: int = 256 * 1024,
         max_decompressed_size: int | None = None,
         collect_member_info: bool = False,
+        max_members: int | None = None,
     ) -> None:
         validated_collect_member_info = _validate_bool(
             collect_member_info, "collect_member_info"
@@ -480,7 +486,13 @@ class GzipDecoder(_CodecBase):
         _validate_chunk_size(output_chunk_size)
         _validate_optional_positive_int(max_decompressed_size, "max_decompressed_size")
         self._output_chunk_size = output_chunk_size
-        self._max_decompressed_size = max_decompressed_size
+        _validate_optional_positive_int(max_members, "max_members")
+        # Both limits share one attribute on purpose. On CPython 3.14 and 3.15
+        # a 28th instance attribute moved decoder instances out of the compact
+        # shared-key layout, losing the fast path for decoder instance fields;
+        # the many-small-member benchmark lost about 3% (PR #248). Keep the
+        # attribute count down; tests/test_max_members.py guards the layout.
+        self._limits = (max_decompressed_size, max_members)
         self._collect_member_info = validated_collect_member_info
         self._pending = _InputQueue(_INFLATE_INPUT_WINDOW)
         self._inflate_input: bytes | None = None
@@ -602,7 +614,7 @@ class GzipDecoder(_CodecBase):
             _INFLATE_OUTPUT_BATCH,
             max(_INFLATE_OUTPUT_MIN_BATCH, self._output_chunk_size),
         )
-        limit = self._max_decompressed_size
+        limit = self._limits[0]
         if limit is None:
             return batch
         remaining = limit - self._uncompressed_size
@@ -612,7 +624,7 @@ class GzipDecoder(_CodecBase):
 
     def _account_output(self, output: bytes) -> None:
         size = len(output)
-        limit = self._max_decompressed_size
+        limit = self._limits[0]
         if limit is not None and self._uncompressed_size >= limit:
             raise OSError(
                 f"decompressed output exceeded max_decompressed_size "
@@ -695,8 +707,14 @@ class GzipDecoder(_CodecBase):
         assert parser is not None
         parser.reset()
         self._engine = None
-        self._state = "header"
-        self._allow_padding = True
+        limit = self._limits[1]
+        if limit is not None and self._member_count >= limit:
+            # Checked here, once per member, so the header path stays as it
+            # was for streams without a limit.
+            self._state = "limited"
+        else:
+            self._state = "header"
+            self._allow_padding = True
 
     def _process(self, *, finalizing: bool) -> _CodecIterator:
         while True:
@@ -801,6 +819,21 @@ class GzipDecoder(_CodecBase):
                 self._consumed_size += 8
                 self._complete_member(trailer)
                 continue
+
+            if self._state == "limited":
+                # The last member allowed has ended. Trailing zero padding is
+                # accepted as at any member boundary; anything else would
+                # start another member, so refuse it before parsing its
+                # header, which may carry metadata, or keeping its record.
+                padding = self._pending.consume_leading_zeroes()
+                self._consumed_size += padding
+                if not self._pending:
+                    break
+                raise OSError(
+                    f"gzip stream exceeded max_members ({self._limits[1]}): "
+                    f"input continues at compressed offset "
+                    f"{self._consumed_size}"
+                )
 
             raise AssertionError(f"unknown gzip decoder state: {self._state}")
 
@@ -912,7 +945,12 @@ def compress(
     return output.join()
 
 
-def decompress(data: bytes, *, max_decompressed_size: int | None = None) -> bytes:
+def decompress(
+    data: bytes,
+    *,
+    max_decompressed_size: int | None = None,
+    max_members: int | None = None,
+) -> bytes:
     """Decompress a complete gzip stream held in memory, synchronously.
 
     This is :class:`GzipDecoder` driven to completion in the calling thread.
@@ -929,16 +967,21 @@ def decompress(data: bytes, *, max_decompressed_size: int | None = None) -> byte
         max_decompressed_size: The largest number of decompressed bytes to
             accept. The default, ``None``, sets no limit. Set it for
             untrusted input.
+        max_members: The largest number of gzip members to accept. The
+            default, ``None``, sets no limit.
 
     Returns:
         The decompressed payload of all members.
 
     Raises:
         gzip.BadGzipFile: If the stream is malformed, corrupt or truncated.
-        OSError: If the output would exceed ``max_decompressed_size``.
+        OSError: If the output would exceed ``max_decompressed_size`` or the
+            stream has more than ``max_members`` members.
     """
     snapshot = _snapshot_bytes_input(data)
-    decoder = GzipDecoder(max_decompressed_size=max_decompressed_size)
+    decoder = GzipDecoder(
+        max_decompressed_size=max_decompressed_size, max_members=max_members
+    )
     output = _OutputCollector()
     try:
         for chunk in decoder.feed(snapshot):
