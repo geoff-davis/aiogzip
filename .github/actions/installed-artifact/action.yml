@@ -74,7 +74,6 @@ runs:
       env:
         ARTIFACT_PATH: ${{ steps.build.outputs.artifact-path }}
         ARTIFACT_PYTHON: ${{ steps.venv.outputs.artifact-python }}
-        EVIDENCE_DIR: ${{ github.workspace }}/installed-artifact-evidence
         ARTIFACT_MODE: ${{ inputs.mode }}
       run: |
         uv pip install --python "$ARTIFACT_PYTHON" \
@@ -88,7 +87,6 @@ runs:
     - name: Attest installed runtime outside checkout
       shell: bash
       env:
-        ARTIFACT_PATH: ${{ steps.build.outputs.artifact-path }}
         ARTIFACT_PYTHON: ${{ steps.venv.outputs.artifact-python }}
         EVIDENCE_DIR: ${{ github.workspace }}/installed-artifact-evidence
         REPORT_MODE: ${{ inputs.mode == 'fast' && 'fast' || 'csv' }}
@@ -132,7 +130,6 @@ runs:
       if: inputs.run-examples == 'true'
       shell: bash
       env:
-        ARTIFACT_PATH: ${{ steps.build.outputs.artifact-path }}
         ARTIFACT_PYTHON: ${{ steps.venv.outputs.artifact-python }}
         EVIDENCE_DIR: ${{ github.workspace }}/installed-artifact-evidence
       run: |
