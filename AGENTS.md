@@ -80,6 +80,38 @@ offline. For an intentionally behind push: `SKIP=check-branch-fresh git push`.
   exist. `tests/test_doc_examples.py` checks every fenced `python` block in `README.md`, this file and
   `docs/*.md`.
 
+### How much to run
+
+A full local run took about two minutes (median) in a December 2026 session review, which found running it more
+often than needed to be the largest single use of agent time: 79 runs in four weeks, about a third avoidable. The
+commit and push hooks do not run tests, and CI runs only on pull requests to `main` and pushes to `main`, so a
+push to a feature branch without an open PR gets no CI at all.
+
+- Before pushing any change to code, tests, `pyproject.toml`, `uv.lock` or CI configuration, run the full suite
+  once. That includes a merge of `main` that brought in any of those, even without conflicts: a clean merge can
+  still pair a renamed function with a new caller of the old name.
+- While fixing a failure, rerun only what failed (`uv run pytest --lf --lfnf=none`, or the affected files), then
+  the one full run before pushing. Without `--lfnf=none`, `--lf` runs the whole suite when nothing failed last
+  time; with it, an empty cache selects nothing and pytest exits with status 5, so name the affected tests
+  instead. Don't rerun the full suite only to read a failure: rerun that test with `-x -vv`.
+- After a change, or a merge of `main`, that touches only docs, `CHANGELOG.md`, `plans/` or AGENTS.md, run the
+  docs checks instead of the full suite. They cover documented parameter defaults, the `plans/README.md` index and
+  docs version links, which the docs build alone misses:
+
+  ```bash
+  uv run mkdocs build --strict
+  uv run pytest tests/test_doc_examples.py tests/test_agents_md_paths.py \
+      tests/test_version_sync.py tests/test_api_parameter_docs.py \
+      tests/test_plans_index.py tests/test_docs_version.py
+  ```
+
+- Run a second local pass with the other engine (`AIOGZIP_ENGINE=stdlib` when zlib-ng is installed, or install
+  the `fast` extra) for changes to the codec, engine selection, or engine-sensitive wrapper paths such as binary
+  flush and streaming backpressure. Confirm the engine with the same environment as that pass, for example
+  `AIOGZIP_ENGINE=stdlib uv run python -c 'import aiogzip; print(aiogzip.engine_info())'`. On pull requests, CI
+  runs the zlib-ng suite in the `fast-engine` job and the macOS build leg; other changes can leave the second
+  engine to CI.
+
 ## Architecture invariants
 
 `src/aiogzip/codec.py` is the single production gzip state machine. It owns
