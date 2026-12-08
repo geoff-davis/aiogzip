@@ -4,6 +4,7 @@ Slotted instances have no ``__dict__``, so a test can neither assign a
 replacement method on one instance nor snapshot its state with ``vars()``.
 """
 
+from types import MemberDescriptorType
 from typing import Any, Callable, Dict
 
 import pytest
@@ -35,13 +36,11 @@ def patch_codec_method(
 
 def codec_state(codec: object) -> Dict[str, Any]:
     """Return every assigned slot of a codec, keyed by its attribute name."""
+    # Read the slot descriptors themselves: their names are already mangled,
+    # and this covers every valid __slots__ spelling.
     state: Dict[str, Any] = {}
     for cls in type(codec).__mro__:
-        for slot in cls.__dict__.get("__slots__", ()):
-            if slot == "__weakref__":
-                continue
-            if slot.startswith("__") and not slot.endswith("__"):
-                slot = f"_{cls.__name__}{slot}"
-            if hasattr(codec, slot):
-                state[slot] = getattr(codec, slot)
+        for name, member in vars(cls).items():
+            if isinstance(member, MemberDescriptorType) and hasattr(codec, name):
+                state[name] = getattr(codec, name)
     return state

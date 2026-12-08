@@ -52,13 +52,17 @@ class TestHighPriorityEdgeCases:
         f = AsyncGzipBinaryFile(temp_file, "rb")
         await f.__aenter__()
 
-        def fail_inflate(data):
+        def fail_inflate(data, max_length):
             raise RuntimeError("Unexpected decompress error")
 
         patch_codec_method(monkeypatch, f._decoder, "_inflate", fail_inflate)
 
-        with pytest.raises(OSError, match="Unexpected error during decompression"):
+        with pytest.raises(
+            OSError, match="Unexpected error during decompression"
+        ) as excinfo:
             await f.read()
+        assert isinstance(excinfo.value.__cause__, RuntimeError)
+        assert str(excinfo.value.__cause__) == "Unexpected decompress error"
 
         await f.__aexit__(None, None, None)
 
