@@ -8,6 +8,7 @@ import struct
 import zlib
 
 import pytest
+from _codec_patching import patch_codec_method
 
 from aiogzip import GzipDecoder
 
@@ -240,7 +241,7 @@ def test_compressed_size_is_accounted_when_feed_returns():
         decoder.finish()
 
 
-def test_decoder_reentrant_advancement_fails_at_inner_call():
+def test_decoder_reentrant_advancement_fails_at_inner_call(monkeypatch):
     payload = b"decoder reentrancy"
     wire = gzip.compress(payload, mtime=0)
     decoder = GzipDecoder()
@@ -255,7 +256,7 @@ def test_decoder_reentrant_advancement_fails_at_inner_call():
             caught.append(str(error))
         return original_inflate(data, max_length)
 
-    decoder._inflate = reentrant_inflate
+    patch_codec_method(monkeypatch, decoder, "_inflate", reentrant_inflate)
     operation = decoder.feed(wire)
     operation_holder["operation"] = operation
 

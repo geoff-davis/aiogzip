@@ -3,8 +3,10 @@
 import gc
 import gzip
 import sys
+import weakref
 
 import pytest
+from _codec_patching import codec_state
 
 from aiogzip import GzipDecoder, GzipEncoder
 
@@ -112,14 +114,14 @@ def test_discard_invalidates_retained_operations(kind, partially_advanced):
         assert next(operation)
 
     codec.discard()
-    state = vars(codec).copy()
+    state = codec_state(codec)
 
     with pytest.raises(RuntimeError, match="invalidated"):
         next(operation)
-    assert vars(codec) == state
+    assert codec_state(codec) == state
     operation.close()
     operation.close()
-    assert vars(codec) == state
+    assert codec_state(codec) == state
 
 
 @pytest.mark.parametrize("partially_advanced", [False, True])
@@ -278,3 +280,36 @@ def test_discard_prevents_unadvanced_engine_call():
     operation.close()
     operation.close()
     assert calls == []
+
+
+class TestCodecSlots:
+    """Codecs use ``__slots__`` (PR #248 follow-up).
+
+    A dict-backed decoder with 28 attributes fell out of CPython 3.14's
+    compact shared-key layout and cost about 3% on streams of many small
+    members. Slots fix the layout regardless of the attribute count.
+    """
+
+    @pytest.mark.parametrize("factory", [GzipEncoder, GzipDecoder])
+    def test_codecs_have_no_instance_dict(self, factory) -> None:
+        codec = factory()
+        assert not hasattr(codec, "__dict__")
+        with pytest.raises(AttributeError):
+            codec.unrelated_attribute = 1
+
+    @pytest.mark.parametrize("factory", [GzipEncoder, GzipDecoder])
+    def test_codecs_stay_weakly_referenceable(self, factory) -> None:
+        codec = factory()
+        reference = weakref.ref(codec)
+        assert reference() is codec
+        del codec
+        gc.collect()
+        assert reference() is None
+
+    def test_a_subclass_without_slots_gets_an_instance_dict(self) -> None:
+        class Decoder(GzipDecoder):
+            pass
+
+        decoder = Decoder()
+        decoder.extra = 1
+        assert vars(decoder) == {"extra": 1}

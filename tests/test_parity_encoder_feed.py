@@ -17,6 +17,7 @@ import itertools
 import zlib
 
 import pytest
+from _codec_patching import codec_state, patch_codec_method
 
 from aiogzip import GzipEncoder
 from aiogzip.codec import _snapshot_bytes_input
@@ -114,10 +115,10 @@ def test_private_adapter_checks_type_before_state():
 @pytest.mark.parametrize("violation", [ACTIVE, UNUSABLE, FINISHED, UNSTARTED])
 def test_single_precondition_failures_match(adapter, violation):
     encoder, data = _encoder_violating([violation])
-    before = dict(vars(encoder))
+    before = codec_state(encoder)
     with pytest.raises(violation[0], match=violation[1]):
         ADAPTERS[adapter](encoder, data)
-    assert vars(encoder) == before
+    assert codec_state(encoder) == before
 
 
 @pytest.mark.parametrize("adapter", ADAPTERS)
@@ -133,7 +134,7 @@ def test_strict_size_boundary(adapter):
     assert encoder.input_size == ISIZE_MAX
 
 
-def _capture_feed(encoder):
+def _capture_feed(encoder, monkeypatch):
     captured = []
     original = encoder._feed
 
@@ -141,14 +142,14 @@ def _capture_feed(encoder):
         captured.append(data)
         return original(data)
 
-    encoder._feed = feed
+    patch_codec_method(monkeypatch, encoder, "_feed", feed)
     return captured
 
 
 @pytest.mark.parametrize("adapter", ADAPTERS)
-def test_exact_bytes_pass_through_without_copy(adapter):
+def test_exact_bytes_pass_through_without_copy(adapter, monkeypatch):
     encoder = _started()
-    captured = _capture_feed(encoder)
+    captured = _capture_feed(encoder, monkeypatch)
     data = b"exact payload" * 10
     b"".join(ADAPTERS[adapter](encoder, data))
     assert captured[0] is data
@@ -169,9 +170,9 @@ class _Hostile(bytes):
 
 
 @pytest.mark.parametrize("adapter", ADAPTERS)
-def test_hostile_subclass_is_snapshotted_without_overrides(adapter):
+def test_hostile_subclass_is_snapshotted_without_overrides(adapter, monkeypatch):
     encoder = _started()
-    captured = _capture_feed(encoder)
+    captured = _capture_feed(encoder, monkeypatch)
     wire = b"".join(ADAPTERS[adapter](encoder, _Hostile(b"hostile")))
     assert type(captured[0]) is bytes
     assert captured[0] == b"hostile"

@@ -2,8 +2,6 @@
 
 import gzip
 import io
-import platform
-import sys
 import tracemalloc
 from typing import AsyncIterator, Optional
 
@@ -129,31 +127,6 @@ class TestDecoderLimit:
     def test_a_limit_of_the_wrong_type_is_a_type_error(self, value: object) -> None:
         with pytest.raises(TypeError, match="max_members"):
             GzipDecoder(max_members=value)  # type: ignore[arg-type]
-
-
-class TestDecoderLayout:
-    @pytest.mark.skipif(
-        platform.python_implementation() != "CPython",
-        reason="the shared-key instance dict is a CPython layout",
-    )
-    def test_decoder_instances_keep_the_compact_attribute_layout(self) -> None:
-        # Adding max_members as a 28th decoder attribute moved instances out
-        # of the compact shared-key dict on CPython 3.14 and 3.15, losing the
-        # fast path for decoder instance fields and costing about 3% on
-        # streams of many small members (PR #248). The reference has a fixed
-        # 27 attributes, the decoder's count when this was measured, so it
-        # stays compact even if the decoder grows; a decoder dict much larger
-        # than it means the layout was lost.
-        decoder = GzipDecoder(max_members=5, max_decompressed_size=10)
-
-        class Reference:
-            pass
-
-        for _ in range(3):
-            reference = Reference()
-            for index in range(27):
-                setattr(reference, f"attribute_{index}", None)
-        assert sys.getsizeof(vars(decoder)) < 1.5 * sys.getsizeof(vars(reference))
 
 
 class TestSynchronousDecompress:

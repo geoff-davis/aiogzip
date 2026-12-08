@@ -12,6 +12,7 @@ import gzip
 import zlib
 
 import pytest
+from _codec_patching import patch_codec_method
 
 from aiogzip import GzipDecoder, GzipEncoder
 from aiogzip.codec import _CodecProgress
@@ -294,7 +295,7 @@ def test_discard_with_a_retained_iterator(driver):
 
 
 @pytest.mark.parametrize("driver", ["public", "raw"])
-def test_release_ordering_on_success_and_failure(driver):
+def test_release_ordering_on_success_and_failure(driver, monkeypatch):
     # The token is cleared before success or failure is observable, and
     # failure releases codec state as part of the same advancement.
     seen = []
@@ -312,7 +313,7 @@ def test_release_ordering_on_success_and_failure(driver):
         original_succeeded(token)
         seen.append(("success", encoder._active_token is None))
 
-    encoder._operation_succeeded = succeeded
+    patch_codec_method(monkeypatch, encoder, "_operation_succeeded", succeeded)
     assert _drive(operation, driver)[2] is None
     assert seen == [("success", True)]
 
@@ -326,7 +327,7 @@ def test_release_ordering_on_success_and_failure(driver):
         released.append(encoder._active_token is None)
         original_release()
 
-    encoder._release_state = release
+    patch_codec_method(monkeypatch, encoder, "_release_state", release)
     error = _drive(operation, driver)[2]
     assert isinstance(error, OSError)
     assert released == [True]

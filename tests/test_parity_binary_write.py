@@ -17,6 +17,7 @@ import random
 import zlib
 
 import pytest
+from _codec_patching import patch_codec_method
 
 from aiogzip import AsyncGzipBinaryFile, ConcurrentOperationError, GzipEncoder
 
@@ -158,7 +159,7 @@ async def test_adapters_leave_identical_outcomes(scenario):
 
 
 @pytest.mark.parametrize("adapter", ADAPTERS)
-async def test_empty_write_drives_exactly_one_feed_operation(adapter):
+async def test_empty_write_drives_exactly_one_feed_operation(adapter, monkeypatch):
     f, sink, header = await _opened()
     encoder = f._encoder
     original = encoder._feed_snapshot
@@ -168,7 +169,7 @@ async def test_empty_write_drives_exactly_one_feed_operation(adapter):
         calls.append(snapshot)
         return original(snapshot)
 
-    encoder._feed_snapshot = feed_snapshot
+    patch_codec_method(monkeypatch, encoder, "_feed_snapshot", feed_snapshot)
     assert await ADAPTERS[adapter](f, b"") == 0
     assert calls == [b""]
     assert encoder._active_token is None
