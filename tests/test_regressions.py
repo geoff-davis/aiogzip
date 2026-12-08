@@ -5,6 +5,7 @@ import os
 import zlib
 
 import pytest
+from _codec_patching import patch_codec_method
 from conftest import FramedAsyncReader
 
 from aiogzip import (
@@ -40,7 +41,7 @@ class TestHighPriorityEdgeCases:
 
         await f.__aexit__(None, None, None)
 
-    async def test_unexpected_decompression_error(self, temp_file):
+    async def test_unexpected_decompression_error(self, temp_file, monkeypatch):
         """Test that unexpected errors during decompression are wrapped in OSError."""
 
         # First write valid data
@@ -51,13 +52,17 @@ class TestHighPriorityEdgeCases:
         f = AsyncGzipBinaryFile(temp_file, "rb")
         await f.__aenter__()
 
-        def fail_inflate(data):
+        def fail_inflate(data, max_length):
             raise RuntimeError("Unexpected decompress error")
 
-        f._decoder._inflate = fail_inflate
+        patch_codec_method(monkeypatch, f._decoder, "_inflate", fail_inflate)
 
-        with pytest.raises(OSError, match="Unexpected error during decompression"):
+        with pytest.raises(
+            OSError, match="Unexpected error during decompression"
+        ) as excinfo:
             await f.read()
+        assert isinstance(excinfo.value.__cause__, RuntimeError)
+        assert str(excinfo.value.__cause__) == "Unexpected decompress error"
 
         await f.__aexit__(None, None, None)
 
@@ -78,7 +83,7 @@ class TestHighPriorityEdgeCases:
         ],
     )
     async def test_decompression_finalization_error(
-        self, temp_file, error, message, validation_failed
+        self, temp_file, error, message, validation_failed, monkeypatch
     ):
         """Test error handling when finalizing gzip decompression at EOF."""
         # Write valid data
@@ -95,7 +100,7 @@ class TestHighPriorityEdgeCases:
 
             return operation()
 
-        f._decoder.finish = fail_finish
+        patch_codec_method(monkeypatch, f._decoder, "finish", fail_finish)
 
         with pytest.raises(OSError, match=message):
             await f.read()

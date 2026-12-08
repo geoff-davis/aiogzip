@@ -41,6 +41,19 @@ All notable changes to this project will be documented in this file.
     whose message starts with `gzip stream exceeded max_members`, before the
     next header is parsed. Trailing zero padding is not a member.
 
+### Changed
+
+- `GzipEncoder` and `GzipDecoder` now use `__slots__`. Setting an attribute
+  that the class does not define on an instance raises `AttributeError`,
+  and `vars()` no longer works on one. A subclass that does not declare
+  `__slots__` still gets an instance `__dict__`, and codecs can still be
+  weakly referenced. A codec pickled by an earlier version cannot be
+  unpickled by this one, and a subclass that also inherits from a base
+  whose instance slots are incompatible with the codec's now fails at class
+  creation with `TypeError`. This keeps attribute access on the per-member paths
+  fast: on CPython 3.14 and 3.15 a decoder with one more attribute in its
+  `__dict__` decoded streams of many small members about 3% slower. (#248)
+
 ### Documentation
 
 - **Recipes for gzip that is not in a local file**: `docs/recipes.md` now

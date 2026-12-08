@@ -130,7 +130,9 @@ offload, cancellation, source/sink cleanup, and backpressure.
 Codec input is deliberately stricter than file `write()`: exact `bytes` is
 zero-copy, a `bytes` subclass is snapshotted to exact `bytes`, and mutable or
 general buffers are rejected. Codec instances and operation iterators are not
-thread-safe. Preserve these ownership and immutable-input boundaries when
+thread-safe. `GzipEncoder` and `GzipDecoder` declare `__slots__`, so a new
+attribute needs a slot entry. Tests that patch a method on one codec instance
+use `tests/_codec_patching.py`. Preserve these ownership and immutable-input boundaries when
 changing the architecture.
 
 ### File-state invariants
