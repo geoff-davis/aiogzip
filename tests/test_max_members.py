@@ -138,10 +138,12 @@ class TestDecoderLayout:
     )
     def test_decoder_instances_keep_the_compact_attribute_layout(self) -> None:
         # Adding max_members as a 28th decoder attribute moved instances out
-        # of CPython 3.14's compact shared-key dict, which slowed every
-        # attribute access and cost about 3% on streams of many small members
-        # (PR #248). A plain object with as many attributes stays compact, so
-        # a decoder dict much larger than its dict means the layout was lost.
+        # of the compact shared-key dict on CPython 3.14 and 3.15, losing the
+        # fast path for decoder instance fields and costing about 3% on
+        # streams of many small members (PR #248). The reference has a fixed
+        # 27 attributes, the decoder's count when this was measured, so it
+        # stays compact even if the decoder grows; a decoder dict much larger
+        # than it means the layout was lost.
         decoder = GzipDecoder(max_members=5, max_decompressed_size=10)
 
         class Reference:
@@ -149,7 +151,7 @@ class TestDecoderLayout:
 
         for _ in range(3):
             reference = Reference()
-            for index in range(len(vars(decoder))):
+            for index in range(27):
                 setattr(reference, f"attribute_{index}", None)
         assert sys.getsizeof(vars(decoder)) < 1.5 * sys.getsizeof(vars(reference))
 

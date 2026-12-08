@@ -487,10 +487,10 @@ class GzipDecoder(_CodecBase):
         _validate_optional_positive_int(max_decompressed_size, "max_decompressed_size")
         self._output_chunk_size = output_chunk_size
         _validate_optional_positive_int(max_members, "max_members")
-        # Both limits share one attribute on purpose. On CPython 3.14 a 28th
-        # instance attribute moved decoder instances out of the compact
-        # shared-key layout, which slowed every attribute access and cost
-        # about 3% on streams of many small members (PR #248). Keep the
+        # Both limits share one attribute on purpose. On CPython 3.14 and 3.15
+        # a 28th instance attribute moved decoder instances out of the compact
+        # shared-key layout, losing the fast path for decoder instance fields;
+        # the many-small-member benchmark lost about 3% (PR #248). Keep the
         # attribute count down; tests/test_max_members.py guards the layout.
         self._limits = (max_decompressed_size, max_members)
         self._collect_member_info = validated_collect_member_info
