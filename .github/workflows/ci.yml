@@ -184,8 +184,10 @@ jobs:
       # macOS job: when a run queued two macOS jobs, GitHub repeatedly
       # cancelled one before it got a runner, blocking merges until a manual
       # rerun. update-environment: false keeps 3.14 as this leg's python.
+      # !cancelled() keeps the check independent of the suites above, as it
+      # was when it ran as its own job: a test failure doesn't skip it.
       - name: Set up Python 3.12 (macOS installed-wheel check)
-        if: matrix.os == 'macos-latest'
+        if: matrix.os == 'macos-latest' && !cancelled()
         id: python-312
         uses: actions/setup-python@v7.1.0
         with:
@@ -193,7 +195,7 @@ jobs:
           update-environment: false
 
       - name: Check installed wheel on Python 3.12 (macOS)
-        if: matrix.os == 'macos-latest'
+        if: matrix.os == 'macos-latest' && !cancelled() && steps.python-312.outcome == 'success'
         uses: ./.github/actions/installed-artifact
         with:
           python: ${{ steps.python-312.outputs.python-path }}

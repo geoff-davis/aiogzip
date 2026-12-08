@@ -27,13 +27,19 @@ inputs:
 runs:
   using: composite
   steps:
+    # Values pass between steps as step outputs, not GITHUB_ENV, so none of
+    # them leak into the caller's later steps.
     - name: Build candidate ${{ inputs.artifact }}
+      id: build
       shell: bash
       env:
         ARTIFACT_KIND: ${{ inputs.artifact }}
+        ARTIFACT_INTERPRETER: ${{ inputs.python }}
       run: |
         out_dir="$RUNNER_TEMP/aiogzip-installed-dist"
-        uv build "--$ARTIFACT_KIND" --out-dir "$out_dir"
+        # Build with the same interpreter the clean environment uses; the
+        # caller's python on PATH may be a different version.
+        uv build --python "$ARTIFACT_INTERPRETER" "--$ARTIFACT_KIND" --out-dir "$out_dir"
         OUT_DIR="$out_dir" python -c '
         import os
         from pathlib import Path
@@ -41,11 +47,12 @@ runs:
         paths = sorted(Path(os.environ["OUT_DIR"]).glob(f"*{suffix}"))
         if len(paths) != 1:
             raise SystemExit(f"expected one {suffix} artifact, got {paths!r}")
-        with Path(os.environ["GITHUB_ENV"]).open("a", encoding="utf-8") as output:
-            print(f"ARTIFACT_PATH={paths[0].resolve()}", file=output)
+        with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
+            print(f"artifact-path={paths[0].resolve()}", file=output)
         '
 
     - name: Create clean environment outside checkout
+      id: venv
       shell: bash
       env:
         ARTIFACT_INTERPRETER: ${{ inputs.python }}
@@ -57,16 +64,17 @@ runs:
         else
           artifact_python="$environment_root/bin/python"
         fi
-        echo "ARTIFACT_PYTHON=$artifact_python" >> "$GITHUB_ENV"
+        echo "artifact-python=$artifact_python" >> "$GITHUB_OUTPUT"
         # Evidence goes to its own directory so it cannot overwrite the
         # caller's runtime-report.json.
-        evidence_dir="$GITHUB_WORKSPACE/installed-artifact-evidence"
-        mkdir -p "$evidence_dir"
-        echo "EVIDENCE_DIR=$evidence_dir" >> "$GITHUB_ENV"
+        mkdir -p "$GITHUB_WORKSPACE/installed-artifact-evidence"
 
     - name: Install artifact and latest runtime dependencies
       shell: bash
       env:
+        ARTIFACT_PATH: ${{ steps.build.outputs.artifact-path }}
+        ARTIFACT_PYTHON: ${{ steps.venv.outputs.artifact-python }}
+        EVIDENCE_DIR: ${{ github.workspace }}/installed-artifact-evidence
         ARTIFACT_MODE: ${{ inputs.mode }}
       run: |
         uv pip install --python "$ARTIFACT_PYTHON" \
@@ -80,6 +88,9 @@ runs:
     - name: Attest installed runtime outside checkout
       shell: bash
       env:
+        ARTIFACT_PATH: ${{ steps.build.outputs.artifact-path }}
+        ARTIFACT_PYTHON: ${{ steps.venv.outputs.artifact-python }}
+        EVIDENCE_DIR: ${{ github.workspace }}/installed-artifact-evidence
         REPORT_MODE: ${{ inputs.mode == 'fast' && 'fast' || 'csv' }}
       run: |
         run_directory="$RUNNER_TEMP/aiogzip-runtime-report"
@@ -94,6 +105,9 @@ runs:
     - name: Smoke installed artifact outside checkout
       shell: bash
       env:
+        ARTIFACT_PATH: ${{ steps.build.outputs.artifact-path }}
+        ARTIFACT_PYTHON: ${{ steps.venv.outputs.artifact-python }}
+        EVIDENCE_DIR: ${{ github.workspace }}/installed-artifact-evidence
         ARTIFACT_KIND: ${{ inputs.artifact }}
         EXPECTED_ENGINE: ${{ inputs.mode == 'fast' && 'zlib-ng' || 'stdlib-zlib' }}
       run: |
@@ -117,6 +131,10 @@ runs:
     - name: Run maintained example success and failure scenarios
       if: inputs.run-examples == 'true'
       shell: bash
+      env:
+        ARTIFACT_PATH: ${{ steps.build.outputs.artifact-path }}
+        ARTIFACT_PYTHON: ${{ steps.venv.outputs.artifact-python }}
+        EVIDENCE_DIR: ${{ github.workspace }}/installed-artifact-evidence
       run: |
         run_directory="$RUNNER_TEMP/aiogzip-example-runner"
         mkdir -p "$run_directory"
