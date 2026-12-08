@@ -80,6 +80,21 @@ offline. For an intentionally behind push: `SKIP=check-branch-fresh git push`.
   exist. `tests/test_doc_examples.py` checks every fenced `python` block in `README.md`, this file and
   `docs/*.md`.
 
+### How much to run
+
+The full suite takes about two minutes, and running it more often than needed was the largest single use of agent
+time in a December 2026 session review (79 runs in four weeks, about a third avoidable). The commit and push hooks
+do not run tests, so these choices are yours:
+
+- While fixing a failure, rerun only what failed (`uv run pytest --lf`, or the affected files), then run the full
+  suite once before pushing. Don't rerun the full suite only to read a failure: rerun that test with `-x -vv`.
+- After a change that touches no code or tests (docs, `CHANGELOG.md`, `plans/`, AGENTS.md), run
+  `uv run pytest tests/test_doc_examples.py tests/test_agents_md_paths.py tests/test_version_sync.py` and the docs
+  build instead of the full suite.
+- After merging `main` into a branch with no conflicts in code or tests, CI's run on the push is enough.
+- Run a second local pass with `AIOGZIP_ENGINE=stdlib` (or with zlib-ng installed) only for changes to the codec or
+  engine selection. CI runs both engines on every push.
+
 ## Architecture invariants
 
 `src/aiogzip/codec.py` is the single production gzip state machine. It owns
