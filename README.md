@@ -66,6 +66,17 @@ await aiogzip.write("copy.bin.gz", data)
 into memory. Use `open()` to stream large files. The existing
 `AsyncGzipFile()` factory remains fully supported for compatibility.
 
+For a payload already in memory, such as an HTTP body or a cache value, the
+one-shot helpers are the asynchronous counterparts of `gzip.compress()` and
+`gzip.decompress()`:
+
+```python
+import aiogzip
+
+blob = await aiogzip.compress(b"Hello, async world!", mtime=0)
+data = await aiogzip.decompress(blob, max_decompressed_size=64 * 1024 * 1024)
+```
+
 For arbitrary asynchronous byte sources, compress or decompress without
 adapting the source to a file object:
 
@@ -75,6 +86,16 @@ async for data in aiogzip.decompress_chunks(compressed_source()):
 
 async for data in aiogzip.compress_chunks(raw_source(), mtime=0):
     await send(data)
+```
+
+To read lines or text from such a source instead, wrap it in
+`IterableReader` and pass it as `fileobj`:
+
+```python
+reader = aiogzip.IterableReader(compressed_source())
+async with aiogzip.open(None, "rt", fileobj=reader, closefd=True) as f:
+    async for line in f:
+        print(line)
 ```
 
 Complete decompression integrity validation occurs only if the iterator is
@@ -138,7 +159,10 @@ between example application code and supported aiogzip API.
 - Configurable gzip metadata for reproducible archives.
 - Bounded decompression and rewind-cache controls for untrusted or
   non-seekable input.
-- Pull-driven compression and decompression for `AsyncIterable[bytes]` sources.
+- Pull-driven compression and decompression for `AsyncIterable[bytes]` sources,
+  and `IterableReader` to read lines and text from them.
+- One-shot `compress()` and `decompress()` for payloads already in memory, with
+  an output limit.
 - A synchronous sans-I/O gzip codec for custom transports.
 - Optional zlib-ng acceleration without a required runtime dependency.
 - Verified tarfile-style access patterns and `aiocsv` workflows.

@@ -137,10 +137,13 @@ Backward seeks restart decompression from the beginning of the gzip stream. For 
 
 **Concurrency:** An open `aiogzip` file is owned by one `asyncio` task at a time. A read, seek, write, flush or close that overlaps a call already in flight on the same handle raises `ConcurrentOperationError` and leaves the active call intact; it is not a lock. Give each task its own file object, or hold your own lock across each complete logical operation (see [Same-handle concurrency](errors.md#same-handle-concurrency)).
 
-**Note:** `aiogzip` does not provide whole-buffer `compress()` or
-`decompress()` helpers analogous to `gzip.compress()` and `gzip.decompress()`.
+**In-memory data and other sources:** for a payload already held as `bytes`,
+[`aiogzip.compress()` and `aiogzip.decompress()`](api.md#in-memory-compression-and-decompression)
+are the asynchronous counterparts of `gzip.compress()` and `gzip.decompress()`.
 For asynchronous byte sources, use [`compress_chunks()` and
-`decompress_chunks()`](streaming.md).
+`decompress_chunks()`](streaming.md), or wrap the source in
+[`IterableReader`](api.md#reading-from-an-async-iterable) to read lines and
+text from it through `open()`.
 
 ## Resumable text processing
 

@@ -9,6 +9,8 @@ The [2.1.0 plan](RELEASE_2_1_0_PLAN.md) (gates M01–M14) is the first feature
 release after 2.0: one-shot helpers, a reader for `AsyncIterable[bytes]`
 sources and documentation, all additive. The maintainer decided D1 to D8 on
 2026-11-16. 2.0.3 was published on 2026-11-26 and `main` is `2.1.0.dev0`.
+As of 2026-12-09, M01 to M05, M09 and M14 are done, M06 is the remaining
+stretch gate, and M07 and M08 moved to 2.2; M10 is next.
 
 - [2.0.2 benchmark table refresh](benchmarks/v2.0.2-table-refresh.md): the
   current `docs/performance.md` table and the baseline for gate M11, with

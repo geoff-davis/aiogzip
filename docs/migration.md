@@ -151,6 +151,28 @@ See the [synchronous codec guide](codec.md) before integrating it.
 frozen for the 2.0 line since `2.0.0b1`. See the
 [stability policy](stability.md) for the exact compatibility boundary.
 
+## New in 2.1
+
+aiogzip 2.1 only adds names and parameters, as the
+[stability policy](stability.md) requires of a minor release, so code written
+for 2.0 runs unchanged. The additions replace workarounds that 2.0 needed:
+
+| Task | On 2.0 | From 2.1 |
+| --- | --- | --- |
+| Compress or decompress `bytes` in memory | `asyncio.to_thread(gzip.decompress, data)`, with no output limit | [`await aiogzip.decompress(data, max_decompressed_size=...)`](api.md#in-memory-compression-and-decompression) and `await aiogzip.compress(data)` |
+| Read lines or text from an `AsyncIterable[bytes]`, such as an HTTP body | Write your own file-like adapter | [`aiogzip.IterableReader(source)`](api.md#reading-from-an-async-iterable), passed as `fileobj` |
+| Bound the number of gzip members in untrusted input | Cap the compressed input size | [`max_members`](api.md#max_members) on every entry point that decompresses |
+
+`aiogzip.codec.compress()` and `aiogzip.codec.decompress()` are synchronous
+twins of the one-shot helpers for code outside an event loop.
+
+One change can affect code that reaches inside the codec: `GzipEncoder` and
+`GzipDecoder` now declare `__slots__`, so setting an attribute the class does
+not define on an instance raises `AttributeError`. A subclass that does not
+declare `__slots__` still gets an instance `__dict__`. The
+[changelog](https://github.com/geoff-davis/aiogzip/blob/main/CHANGELOG.md)
+lists every change.
+
 Next steps: [Examples](examples.md) for common tasks,
 [Recipes](recipes.md) for streaming patterns, and the
 [Performance Guide](performance.md) for tuning.
