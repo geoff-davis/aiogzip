@@ -149,6 +149,48 @@ class TestIterChunks:
             assert await f.tell() == 10
             assert first + await f.read() == PAYLOAD
 
+    @pytest.mark.parametrize("kind", ["batches", "chunks"])
+    async def test_bare_break_leaves_the_handle_at_the_reported_offset(
+        self, lines_gz, kind
+    ):
+        async with AsyncGzipBinaryFile(lines_gz, "rb", chunk_size=7) as f:
+            it = f.iter_batches(8) if kind == "batches" else f.iter_chunks(8)
+            seen = b""
+            async for item in it:
+                seen += b"".join(item) if kind == "batches" else item
+                break
+            # The iterator is still alive and unclosed here.
+            offset = await f.tell()
+            assert offset == len(seen)
+            assert seen + await f.read() == PAYLOAD
+            # The suspended iterator resumes from the handle's position.
+            assert [x async for x in it] == []
+
+    @pytest.mark.parametrize("kind", ["batches", "chunks"])
+    async def test_overlapping_read_is_rejected(self, lines_gz, kind):
+        started = asyncio.Event()
+        release = asyncio.Event()
+
+        class SlowSource:
+            def __init__(self, data):
+                self._data = io.BytesIO(data)
+
+            async def read(self, size=-1):
+                started.set()
+                await release.wait()
+                return self._data.read(size)
+
+        source = SlowSource(lines_gz.read_bytes())
+        async with AsyncGzipBinaryFile(None, "rb", fileobj=source) as f:
+            it = f.iter_batches(8) if kind == "batches" else f.iter_chunks(8)
+            first = asyncio.ensure_future(it.__anext__())
+            await started.wait()
+            with pytest.raises(aiogzip.ConcurrentOperationError):
+                await f.read(1)
+            release.set()
+            assert await first
+            await it.aclose()
+
     async def test_reads_an_iterable_reader(self):
         async def source():
             blob = gzip.compress(PAYLOAD)

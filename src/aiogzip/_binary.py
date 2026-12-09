@@ -34,6 +34,7 @@ from ._codec_async import (
     _WriteBudget,
 )
 from ._common import (
+    _DEFAULT_BATCH_HINT,
     _MAX_CHUNK_SIZE,
     WithAsyncRead,
     WithAsyncReadWrite,
@@ -371,10 +372,9 @@ class AsyncGzipBinaryFile:
     BUFFER_COMPACTION_THRESHOLD = 256 * 1024
     # Reusable zero-chunk size for write-mode forward seek() filler.
     _SEEK_ZERO_CHUNK_SIZE = 1024
-    # Default bytes-per-batch for iter_batches(). The same value as
-    # AsyncGzipTextFile.DEFAULT_BATCH_HINT (characters there), so the two
-    # handles batch alike.
-    DEFAULT_BATCH_HINT = 1024 * 1024
+    # Default bytes-per-batch for iter_batches(); shared with the text handle,
+    # which counts characters.
+    DEFAULT_BATCH_HINT = _DEFAULT_BATCH_HINT
 
     def __init__(
         self,
@@ -1192,9 +1192,10 @@ class AsyncGzipBinaryFile:
         Each yielded batch is a non-empty list of lines, each ending in
         ``b"\\n"`` except possibly the last line of the file; iteration ends at
         EOF. Batching amortizes the per-line ``await`` of ``async for line in
-        f`` while keeping memory bounded by roughly ``hint`` bytes per batch.
-        ``tell()`` between batches is the exact decompressed offset of the next
-        line.
+        f``. ``hint`` is the threshold that ends a batch, not a hard bound: a
+        batch can reach ``hint`` plus the length of its longest line, since
+        that line is returned whole. ``tell()`` between batches is the exact
+        decompressed offset of the next line.
 
         Args:
             hint: Positive batch size hint in bytes. A batch is complete once
@@ -1236,7 +1237,7 @@ class AsyncGzipBinaryFile:
 
         Each yielded chunk is non-empty and no longer than ``size``; every
         chunk but the last is exactly ``size`` bytes, as ``read(size)``
-        returns. Iteration ends at EOF. ``tell()`` between chunks is the exact
+        returns. Chunk boundaries ignore lines and character encodings. Iteration ends at EOF. ``tell()`` between chunks is the exact
         decompressed offset of the next chunk.
 
         Args:

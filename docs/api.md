@@ -627,11 +627,14 @@ async with aiogzip.open("payload.bin.gz", "rb") as f:
 
 - **`iter_batches(hint=1048576)`** is `readlines(hint)` in a loop, with the
   semantics of the text handle's `iter_batches()`. Each batch is a non-empty
-  list of lines totalling at least `hint` bytes, with the line that crosses
-  the hint returned whole; only the file's last line can lack a `b"\n"`.
+  list of lines. A batch ends once its lines total at least `hint` bytes, so
+  only the last batch can be smaller, and the line that crosses the hint is
+  returned whole: one long line can make a batch much larger than `hint`.
+  Only the file's last line can lack a `b"\n"`.
 - **`iter_chunks(size)`** is a `read(size)` loop. Every chunk is exactly
-  `size` bytes except the last, which is shorter and never empty. Chunks
-  run across member boundaries.
+  `size` bytes except the last, which is never empty and at most `size`.
+  Chunks run across member boundaries and can split a line or a multibyte
+  character.
 - `hint` and `size` must be positive integers, checked when the method is
   called rather than at the first step.
 - Between batches and chunks, `tell()` is the exact decompressed offset of

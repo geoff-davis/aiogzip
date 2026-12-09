@@ -182,9 +182,11 @@ async def main():
 asyncio.run(main())
 ```
 
-On the binary layer, `iter_batches()` and `iter_chunks(size)` keep the same
-guarantee: `await f.tell()` between batches or chunks is an exact plain offset,
-so you can checkpoint once per batch instead of once per line. See
+On the binary layer, `iter_batches()` keeps the same guarantee: `await f.tell()`
+between batches is the plain offset of the next line, so you can checkpoint
+once per batch instead of once per line. `iter_chunks(size)` also reports exact
+byte offsets, but a chunk can end inside a line or a multibyte character, so
+resume from a line boundary rather than a chunk boundary. See
 [binary iteration](api.md#binary-iteration).
 
 `seek()` to a forward plain offset is **O(n)**: gzip cannot index into a compressed stream, so `aiogzip` restarts decompression from the beginning and replays `offset` bytes. If the replay cost matters, checkpoint at a coarse granularity (e.g. every N lines) rather than after every line.

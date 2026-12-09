@@ -29,6 +29,12 @@ GZIP_OS_UNKNOWN = 255
 _COMPRESS_LEVEL_FAST = 1
 _COMPRESS_LEVEL_BEST = 9
 _MAX_GZIP_MTIME = 0xFFFFFFFF
+# Default iter_batches() hint for both file handles (characters for text,
+# bytes for binary). Chosen by interleaved min-of-N benchmark on a 1M-line
+# file: throughput is flat from 256 KiB to ~1 MiB and degrades slightly above
+# 2 MiB, so 1 MiB takes the top of the flat range while keeping per-batch
+# memory modest.
+_DEFAULT_BATCH_HINT = 1024 * 1024
 
 # Every public ``filename`` parameter. The runtime check in
 # ``_validate_filename`` accepts any ``os.PathLike``, so the annotation does
