@@ -9,6 +9,7 @@ from enum import Enum, auto
 from pathlib import Path
 from typing import (
     Any,
+    AsyncIterator,
     Awaitable,
     Callable,
     Iterable,
@@ -370,6 +371,10 @@ class AsyncGzipBinaryFile:
     BUFFER_COMPACTION_THRESHOLD = 256 * 1024
     # Reusable zero-chunk size for write-mode forward seek() filler.
     _SEEK_ZERO_CHUNK_SIZE = 1024
+    # Default bytes-per-batch for iter_batches(). The same value as
+    # AsyncGzipTextFile.DEFAULT_BATCH_HINT (characters there), so the two
+    # handles batch alike.
+    DEFAULT_BATCH_HINT = 1024 * 1024
 
     def __init__(
         self,
@@ -1169,6 +1174,94 @@ class AsyncGzipBinaryFile:
                     self._position = position_before
                 raise
         return lines
+
+    def iter_batches(
+        self, hint: int = DEFAULT_BATCH_HINT
+    ) -> AsyncIterator[List[bytes]]:
+        """
+        Iterate over the file in batches of complete lines.
+
+        Equivalent to calling ``readlines(hint)`` in a loop until it returns an
+        empty list, but as an async iterator::
+
+            async with aiogzip.open("file.gz", "rb") as f:
+                async for batch in f.iter_batches():
+                    for line in batch:
+                        process(line)
+
+        Each yielded batch is a non-empty list of lines, each ending in
+        ``b"\\n"`` except possibly the last line of the file; iteration ends at
+        EOF. Batching amortizes the per-line ``await`` of ``async for line in
+        f`` while keeping memory bounded by roughly ``hint`` bytes per batch.
+        ``tell()`` between batches is the exact decompressed offset of the next
+        line.
+
+        Args:
+            hint: Positive batch size hint in bytes. A batch is complete once
+                the lines collected so far total at least ``hint`` bytes (the
+                line that crosses the hint is returned whole).
+
+        Returns:
+            AsyncIterator[List[bytes]]: An async iterator of line batches.
+
+        Raises:
+            TypeError: If hint is not an integer.
+            ValueError: If hint is not positive.
+        """
+        # Validate at the call, not at the first __anext__ of the generator.
+        if not isinstance(hint, int) or isinstance(hint, bool):
+            raise TypeError("iter_batches hint must be a positive integer")
+        if hint <= 0:
+            raise ValueError("iter_batches hint must be a positive integer")
+        return self._iter_batches(hint)
+
+    async def _iter_batches(self, hint: int) -> AsyncIterator[List[bytes]]:
+        """Async-generator body of iter_batches: a loop over readlines(hint)."""
+        while True:
+            batch = await self.readlines(hint)
+            if not batch:
+                return
+            yield batch
+
+    def iter_chunks(self, size: int) -> AsyncIterator[bytes]:
+        """
+        Iterate over the decompressed data in chunks of at most ``size`` bytes.
+
+        Equivalent to ``while chunk := await f.read(size)``, but as an async
+        iterator::
+
+            async with aiogzip.open("file.gz", "rb") as f:
+                async for chunk in f.iter_chunks(1 << 20):
+                    await sink.write(chunk)
+
+        Each yielded chunk is non-empty and no longer than ``size``; every
+        chunk but the last is exactly ``size`` bytes, as ``read(size)``
+        returns. Iteration ends at EOF. ``tell()`` between chunks is the exact
+        decompressed offset of the next chunk.
+
+        Args:
+            size: Positive maximum chunk size in bytes.
+
+        Returns:
+            AsyncIterator[bytes]: An async iterator of decompressed chunks.
+
+        Raises:
+            TypeError: If size is not an integer.
+            ValueError: If size is not positive.
+        """
+        if not isinstance(size, int) or isinstance(size, bool):
+            raise TypeError("iter_chunks size must be a positive integer")
+        if size <= 0:
+            raise ValueError("iter_chunks size must be a positive integer")
+        return self._iter_chunks(size)
+
+    async def _iter_chunks(self, size: int) -> AsyncIterator[bytes]:
+        """Async-generator body of iter_chunks: a loop over read(size)."""
+        while True:
+            chunk = await self.read(size)
+            if not chunk:
+                return
+            yield chunk
 
     async def writelines(self, lines: Iterable[bytes]) -> None:
         """Write bytes-like lines in bounded batches without adding separators."""

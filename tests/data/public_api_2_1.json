@@ -295,6 +295,55 @@
             "return": "bool"
           }
         },
+        "iter_batches": {
+          "kind": "function",
+          "signature": {
+            "parameters": [
+              {
+                "annotation": null,
+                "default": {
+                  "kind": "required"
+                },
+                "kind": "POSITIONAL_OR_KEYWORD",
+                "name": "self"
+              },
+              {
+                "annotation": "int",
+                "default": {
+                  "kind": "value",
+                  "value": 1048576
+                },
+                "kind": "POSITIONAL_OR_KEYWORD",
+                "name": "hint"
+              }
+            ],
+            "return": "AsyncIterator[List[bytes]]"
+          }
+        },
+        "iter_chunks": {
+          "kind": "function",
+          "signature": {
+            "parameters": [
+              {
+                "annotation": null,
+                "default": {
+                  "kind": "required"
+                },
+                "kind": "POSITIONAL_OR_KEYWORD",
+                "name": "self"
+              },
+              {
+                "annotation": "int",
+                "default": {
+                  "kind": "required"
+                },
+                "kind": "POSITIONAL_OR_KEYWORD",
+                "name": "size"
+              }
+            ],
+            "return": "AsyncIterator[bytes]"
+          }
+        },
         "mtime": {
           "kind": "property",
           "return": "Optional[int]"

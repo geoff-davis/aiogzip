@@ -610,6 +610,38 @@ serves one consumer and one gzip handle.
 
 ::: aiogzip.IterableReader
 
+## Binary iteration
+
+`AsyncGzipBinaryFile` has two iterators besides line-by-line `async for`:
+
+```python
+async with aiogzip.open("events.jsonl.gz", "rb") as f:
+    async for batch in f.iter_batches():          # list[bytes]
+        for line in batch:
+            handle(line)
+
+async with aiogzip.open("payload.bin.gz", "rb") as f:
+    async for chunk in f.iter_chunks(1 << 20):    # bytes, at most 1 MiB
+        await sink.write(chunk)
+```
+
+- **`iter_batches(hint=1048576)`** is `readlines(hint)` in a loop, with the
+  semantics of the text handle's `iter_batches()`. Each batch is a non-empty
+  list of lines totalling at least `hint` bytes, with the line that crosses
+  the hint returned whole; only the file's last line can lack a `b"\n"`.
+- **`iter_chunks(size)`** is a `read(size)` loop. Every chunk is exactly
+  `size` bytes except the last, which is shorter and never empty. Chunks
+  run across member boundaries.
+- `hint` and `size` must be positive integers, checked when the method is
+  called rather than at the first step.
+- Between batches and chunks, `tell()` is the exact decompressed offset of
+  the next byte, so either iterator can checkpoint for
+  [resumable processing](index.md#resumable-text-processing).
+- Both go through the public read methods, so closed-file, mode,
+  same-handle overlap and read-health errors are the same as for
+  `readlines()` and `read()`. Leaving the loop early leaves the handle
+  positioned after the last batch or chunk it yielded.
+
 ## In-memory compression and decompression
 
 `compress()` and `decompress()` are coroutines for a payload that is already

@@ -63,6 +63,8 @@ _CLASS_MEMBERS = {
         "readinto1",
         "readline",
         "readlines",
+        "iter_batches",
+        "iter_chunks",
         "writelines",
         "readable",
         "writable",
