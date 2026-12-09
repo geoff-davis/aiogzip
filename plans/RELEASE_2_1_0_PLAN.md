@@ -3,6 +3,9 @@
 > **Status:** active from 2026-11-16, when the maintainer decided D1 to D8
 > (§2). Drafted on 2026-11-14. 2.0.3 was published on 2026-11-26 and `main`
 > moved to `2.1.0.dev0` the same day, which meets M01's release condition.
+> As of 2026-12-09, M01 to M05, M09 and M14 are done. M06 is the one stretch
+> gate still in scope; M07 and M08 moved to 2.2 by the maintainer's decision
+> that day. Next is M10.
 >
 > **Theme:** gzip from anywhere, not just files. 2.1.0 is the first feature
 > release after 2.0. It adds public names and changes none.
@@ -24,7 +27,7 @@ runtime baseline:          v2.0.3 once D2 ships it; v2.0.2 until then
 approved behavior fixes:   exception ledger, BC1–BC36 as of 2026-11-16 (BC34 is
                            reserved for #233); 2.1 entries follow 2.0.3's last
 file-state model:          plans/design/v2.0.0b2-file-state-model.md
-performance baseline:      set by M02; none exists for 2.0.x yet
+performance baseline:      set by M02: plans/benchmarks/v2.0.2-table-refresh.md
 ```
 
 Rules:
@@ -72,6 +75,10 @@ the decision.
 draft and is on the `2.1.0` milestone. It is gate M14, with the stretch
 rule: it moves to 2.2 without a replan if it is not merged when M10 starts.
 
+**D1, narrowed scope.** On 2026-12-09 the maintainer kept M06 (#202) in
+2.1.0 and moved M07 (#203) and M08 (#204) to 2.2. M06 keeps the stretch
+rule.
+
 **D2, as it stands.** The error-message pass (#199) merged to `main` on
 2026-11-14, after 2.0.2. 2.0.3 ships it together with the fixes for #232
 and #234, and the fix for #233 once its PR (#236) merges. `main` moves to
@@ -88,8 +95,8 @@ merges before then.
 | M04 | One-shot `compress()` and `decompress()` | #200 | See [M04 below](#m04-one-shot-helpers). |
 | M05 | Reader adapter for `AsyncIterable[bytes]` | #201 | See [M05 below](#m05-iterable-reader). |
 | M06 | Binary `iter_batches()` and `iter_chunks()` (stretch) | #202 | See [M06 below](#m06-binary-iteration). |
-| M07 | `await open()`, `aclose()`, `mode` (stretch) | #203 | See [M07 below](#m07-handle-parity). |
-| M08 | `ResourceWarning` for an unclosed handle (stretch) | #204 | See [M08 below](#m08-resourcewarning). |
+| M07 | `await open()`, `aclose()`, `mode` (moved to 2.2) | #203 | See [M07 below](#m07-handle-parity). |
+| M08 | `ResourceWarning` for an unclosed handle (moved to 2.2) | #204 | See [M08 below](#m08-resourcewarning). |
 | M09 | Documentation | #205, #214, #217 to #220 | See [M09 below](#m09-documentation). |
 | M10 | 2.1 API contract | | See [M10 below](#m10-api-contract). |
 | M11 | Performance check | | See [M11 below](#m11-performance-check). |
@@ -97,23 +104,36 @@ merges before then.
 | M13 | Publication | | See [M13 below](#m13-publication). |
 | M14 | Member-count limit (stretch; before M10) | #231 | See [M14 below](#m14-member-count-limit). |
 
-- [ ] M01
-- [ ] M02
-- [ ] M03
-- [ ] M04
-- [ ] M05
+- [x] M01
+- [x] M02
+- [x] M03
+- [x] M04
+- [x] M05
 - [ ] M06
-- [ ] M07
-- [ ] M08
-- [ ] M09
+- [ ] M07 (moved to 2.2)
+- [ ] M08 (moved to 2.2)
+- [x] M09
 - [ ] M10
 - [ ] M11
 - [ ] M12
 - [ ] M13
-- [ ] M14
+- [x] M14
 
-M03's change is merged (#199, closed 2026-11-14). The gate closes when 2.0.3
-ships it and the maintainer signs off.
+Where each gate closed:
+
+- M01: D1 to D8 decided on 2026-11-16; 2.0.3 published and `main` moved to
+  `2.1.0.dev0` on 2026-11-26.
+- M02: [the 2.0.2 table refresh](benchmarks/v2.0.2-table-refresh.md),
+  captured on the runtime baseline of the time (§1) with 2.0.0a1 and 1.11.0
+  alongside. #161 is closed, and the one workload more than about 5% slower
+  than its a1 figure has its own issue (#247).
+- M03: #199, shipped in 2.0.3.
+- M04: #243. M05: #244.
+- M09: #205 and this plan's docs PR, which added the "New in 2.1" migration
+  section and updated the README, the docs home page and `SECURITY.md`.
+- M14: #248, with `__slots__` on the codec (#256) recovering the per-member
+  cost it measured.
+- M07 and M08: moved to 2.2 (§2, D1).
 
 ### Order
 
@@ -122,7 +142,7 @@ M01 ─┬─ M02 ────────────────────�
      ├─ M03 (merged; ships as 2.0.3)      │
      ├─ M04 ─┐                            ├─ M10 ─ M11 ─ M12 ─ M13
      ├─ M05 ─┴─ M09                       │
-     └─ M06, M07, M08, M14 (stretch) ─────┘
+     └─ M06, M14 (stretch) ───────────────┘
 ```
 
 M04, M05 and M14 are independent of each other. M06 needs M02's baseline. M09's
@@ -210,7 +230,7 @@ Stretch. Acceptance:
 
 ### M07: handle parity
 
-Stretch. Acceptance:
+Moved to 2.2 on 2026-12-09 (§2, D1); kept here for the 2.2 plan. Stretch. Acceptance:
 
 - `await aiogzip.open(...)` opens and returns the handle;
   `async with await aiogzip.open(...)` works; `open()` on an open handle
@@ -223,7 +243,7 @@ Stretch. Acceptance:
 
 ### M08: ResourceWarning
 
-Stretch. Acceptance:
+Moved to 2.2 on 2026-12-09 (§2, D1); kept here for the 2.2 plan. Stretch. Acceptance:
 
 - A handle that was opened and dropped without `close()` emits one
   `ResourceWarning` naming the user-facing class, the file and the mode. A
@@ -354,7 +374,9 @@ time, with two constraints.
 - **CLI flags:** a size limit (#230), several paths and an `info`
   subcommand. The last two are not yet filed.
 - **ISA-L:** `docs/adr-isal.md` stands.
-- Stretch gates M06 to M08 and M14, if D1 drops them.
+- **Handle parity** (M07, #203) and **`ResourceWarning`** (M08, #204):
+  moved to 2.2 on 2026-12-09 (§2, D1).
+- Stretch gates M06 and M14, if D1 drops them.
 
 ## 7. Risks
 
