@@ -184,12 +184,16 @@ class TestIterChunks:
         async with AsyncGzipBinaryFile(None, "rb", fileobj=source) as f:
             it = f.iter_batches(8) if kind == "batches" else f.iter_chunks(8)
             first = asyncio.ensure_future(it.__anext__())
-            await started.wait()
-            with pytest.raises(aiogzip.ConcurrentOperationError):
-                await f.read(1)
-            release.set()
-            assert await first
-            await it.aclose()
+            try:
+                await asyncio.wait_for(started.wait(), timeout=10)
+                # A regressed guard would block here on the source, not hang.
+                with pytest.raises(aiogzip.ConcurrentOperationError):
+                    await asyncio.wait_for(f.read(1), timeout=10)
+            finally:
+                release.set()
+                result = await asyncio.wait_for(first, timeout=10)
+                await it.aclose()
+            assert result
 
     async def test_reads_an_iterable_reader(self):
         async def source():

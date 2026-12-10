@@ -1193,7 +1193,7 @@ class AsyncGzipBinaryFile:
         ``b"\\n"`` except possibly the last line of the file; iteration ends at
         EOF. Batching amortizes the per-line ``await`` of ``async for line in
         f``. ``hint`` is the threshold that ends a batch, not a hard bound: a
-        batch can reach ``hint`` plus the length of its longest line, since
+        batch can approach ``hint`` plus the length of its longest line, since
         that line is returned whole. ``tell()`` between batches is the exact
         decompressed offset of the next line.
 
