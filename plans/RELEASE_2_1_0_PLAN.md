@@ -208,6 +208,9 @@ Stretch. Acceptance:
 - Interleaved `io,micro` comparison against M02 shows no regression in the
   existing read and readline benchmarks.
 
+The comparison ran on 2026-12-11 and found no regression; see
+[the M06 benchmark record](benchmarks/v2.1.0-m06-binary-iteration.md).
+
 ### M07: handle parity
 
 Stretch. Acceptance:
