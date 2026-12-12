@@ -41,6 +41,16 @@ All notable changes to this project will be documented in this file.
     whose message starts with `gzip stream exceeded max_members`, before the
     next header is parsed. Trailing zero padding is not a member.
 
+- `AsyncGzipBinaryFile.iter_batches(hint)` and `iter_chunks(size)`. (#202)
+  - `iter_batches()` is `readlines(hint)` in a loop, as on the text handle,
+    with `hint` in bytes and the same 1 MiB default. Batched line iteration
+    was previously text-only, so code that needed the binary layer's exact
+    `tell()` offsets gave it up.
+  - `iter_chunks()` is a `read(size)` loop: chunks of exactly `size` bytes
+    except the last.
+  - Both check their argument when called, and `tell()` is exact between
+    batches and chunks.
+
 ### Changed
 
 - `GzipEncoder` and `GzipDecoder` now use `__slots__`. Setting an attribute

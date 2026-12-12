@@ -314,6 +314,11 @@ above 2 MiB — there is no benefit to very large batches). Use ordinary
 `async for` when per-line backpressure or the smallest practical result
 buffer matters more than throughput.
 
+The binary handle has the same `iter_batches(hint)`, counting bytes, for code
+that needs exact `tell()` offsets between batches. For bulk binary reads,
+`iter_chunks(size)` replaces a `while chunk := await f.read(size)` loop. See
+[binary iteration](api.md#binary-iteration).
+
 ### 5. Buffer Management
 
 `aiogzip` maintains an internal buffer.

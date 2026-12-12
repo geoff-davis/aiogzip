@@ -1,0 +1,25 @@
+armed Thu Dec 10 10:21:48 PST 2026; window Fri Dec 11 00:30:00 PST 2026 to Fri Dec 11 04:30:00 PST 2026; runner 7e77b82; freeze=1
+10:21:48 backstop thaw timer set for 04:40:00
+00:30:54 window open; deadline Fri Dec 11 04:30:00 PST 2026
+00:30:54 froze app-com.google.Chrome-2910830.scope
+00:30:59 iomicro-main-stdlib-r1 (load 0.22 0.21 0.72)
+00:31:32 iomicro-m06-stdlib-r1 (load 0.53 0.29 0.73)
+00:32:05 iomicro-v202-stdlib-r1 (load 0.64 0.35 0.73)
+00:32:37 iomicro-main-zlib-ng-r1 (load 0.77 0.42 0.74)
+00:33:07 iomicro-m06-zlib-ng-r1 (load 0.92 0.49 0.76)
+00:33:37 iomicro-v202-zlib-ng-r1 (load 0.94 0.54 0.76)
+00:34:08 iomicro-m06-stdlib-r2 (load 0.95 0.58 0.77)
+00:34:40 iomicro-v202-stdlib-r2 (load 0.89 0.61 0.78)
+00:35:13 iomicro-main-stdlib-r2 (load 0.86 0.64 0.78)
+00:35:45 iomicro-m06-zlib-ng-r2 (load 0.93 0.67 0.79)
+00:36:15 iomicro-v202-zlib-ng-r2 (load 0.96 0.71 0.80)
+00:36:45 iomicro-main-zlib-ng-r2 (load 0.89 0.72 0.80)
+00:37:15 iomicro-v202-stdlib-r3 (load 0.86 0.73 0.80)
+00:37:48 iomicro-main-stdlib-r3 (load 0.84 0.74 0.81)
+00:38:20 iomicro-m06-stdlib-r3 (load 0.89 0.77 0.81)
+00:38:52 iomicro-v202-zlib-ng-r3 (load 0.86 0.78 0.82)
+00:39:22 iomicro-main-zlib-ng-r3 (load 0.84 0.78 0.82)
+00:39:52 iomicro-m06-zlib-ng-r3 (load 0.90 0.81 0.82)
+00:40:18 finished
+00:40:18 thawed app-com.google.Chrome-2910830.scope
+00:40:18 exit
