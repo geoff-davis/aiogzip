@@ -413,6 +413,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#new-in-21" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        New in 2.1
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -805,6 +816,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#new-in-21" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        New in 2.1
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -973,6 +995,44 @@ See the <a href="../codec/">synchronous codec guide</a> before integrating it.</
 <p><code>GzipEncoder</code>, <code>GzipDecoder</code>, and <code>CodecOperation</code> are public and have been
 frozen for the 2.0 line since <code>2.0.0b1</code>. See the
 <a href="../stability/">stability policy</a> for the exact compatibility boundary.</p>
+<h2 id="new-in-21">New in 2.1</h2>
+<p>aiogzip 2.1 only adds names and parameters, as the
+<a href="../stability/">stability policy</a> requires of a minor release, so code written
+for 2.0 runs unchanged. The additions replace workarounds that 2.0 needed:</p>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>On 2.0</th>
+<th>From 2.1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Compress or decompress <code>bytes</code> in memory</td>
+<td><code>asyncio.to_thread(gzip.decompress, data)</code>, with no output limit</td>
+<td><a href="../api/#in-memory-compression-and-decompression"><code>await aiogzip.decompress(data, max_decompressed_size=...)</code></a> and <code>await aiogzip.compress(data)</code></td>
+</tr>
+<tr>
+<td>Read lines or text from an <code>AsyncIterable[bytes]</code>, such as an HTTP body</td>
+<td>Write your own file-like adapter</td>
+<td><a href="../api/#reading-from-an-async-iterable"><code>aiogzip.IterableReader(source)</code></a>, passed as <code>fileobj</code></td>
+</tr>
+<tr>
+<td>Bound the number of gzip members in untrusted input</td>
+<td>Cap the compressed input size</td>
+<td><a href="../api/#max_members"><code>max_members</code></a> on every entry point that decompresses</td>
+</tr>
+</tbody>
+</table>
+<p><code>aiogzip.codec.compress()</code> and <code>aiogzip.codec.decompress()</code> are synchronous
+twins of the one-shot helpers for code outside an event loop.</p>
+<p>One change can affect code that reaches inside the codec: <code>GzipEncoder</code> and
+<code>GzipDecoder</code> now declare <code>__slots__</code>, so setting an attribute the class does
+not define on an instance raises <code>AttributeError</code>. A subclass that does not
+declare <code>__slots__</code> still gets an instance <code>__dict__</code>. The
+<a href="https://github.com/geoff-davis/aiogzip/blob/main/CHANGELOG.md">changelog</a>
+lists every change.</p>
 <p>Next steps: <a href="../examples/">Examples</a> for common tasks,
 <a href="../recipes/">Recipes</a> for streaming patterns, and the
 <a href="../performance/">Performance Guide</a> for tuning.</p>
