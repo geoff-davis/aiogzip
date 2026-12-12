@@ -1075,6 +1075,56 @@ def test_direct_codec_benchmarks_are_informational_and_validate_output():
     )
 
 
+def _run_streaming_measurements(monkeypatch=None, *, remove=()):
+    for name in remove:
+        monkeypatch.delattr(bench_streaming.aiogzip, name)
+    # Half a MiB: several 64 KiB source items, and above compress()'s
+    # executor threshold, so both helper paths are exercised.
+    benchmark = StreamingBenchmarks(data_size_mb=0.5)
+    try:
+        benchmark.setup()
+
+        async def measure():
+            await benchmark._measure_iterable_reader(64 * 1024, 64 * 1024)
+            await benchmark._measure_one_shot()
+
+        asyncio.run(measure())
+    finally:
+        benchmark.cleanup()
+    return {result.name: result for result in benchmark.get_results()}
+
+
+def test_one_shot_and_iterable_reader_benchmarks_validate_output():
+    results = _run_streaming_measurements()
+
+    assert set(results) == {
+        "IterableReader read (64K in, 64K out)",
+        "decompress() one-shot",
+        "to_thread(gzip.decompress) reference",
+        "compress() one-shot",
+        "to_thread(gzip.compress) reference",
+    }
+    for result in results.values():
+        assert "status" not in result.metrics
+        assert result.duration > 0
+        assert result.metrics["event_loop_ticks"] >= 0
+    assert results["decompress() one-shot"].metrics["output_bytes"] == 512 * 1024
+
+
+def test_one_shot_and_iterable_reader_benchmarks_skip_on_older_targets(
+    monkeypatch,
+):
+    results = _run_streaming_measurements(
+        monkeypatch, remove=("compress", "decompress", "IterableReader")
+    )
+
+    assert len(results) == 5
+    for result in results.values():
+        assert result.duration == 0.0
+        assert result.metrics["status"] == "skipped"
+        assert result.metrics["reason"].startswith("target predates")
+
+
 def _gzip_open_write_calls(path):
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     for node in ast.walk(tree):

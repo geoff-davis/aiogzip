@@ -110,7 +110,14 @@ read-health change:
 - Equivalent `gzip.compress` and `gzip.decompress` reference timings
 - Async `compress_chunks` and `decompress_chunks` at representative boundaries
 - Binary file reader/writer comparisons
+- Sized reads through `IterableReader`, beside `decompress_chunks` at the same
+  source and output sizes
+- One-shot `compress()` and `decompress()`, beside `asyncio.to_thread()` running
+  `gzip.compress` and `gzip.decompress`
 - Highly compressible streaming and full-read peak Python memory
+
+Targets that predate `IterableReader` or the one-shot helpers (2.0.x and
+earlier) record those cases as skipped, with a zero duration.
 
 The direct codec cases are labeled informational. aiogzip 1.11.0 had no public
 sans-I/O codec, so those absolute timings and their same-run stdlib references

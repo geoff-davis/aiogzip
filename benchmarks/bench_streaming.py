@@ -282,12 +282,129 @@ class StreamingBenchmarks(BenchmarkBase):
             engine=aiogzip.engine_info().compression,
         )
 
+    async def _timed_with_ticks(self, operation):
+        """Time ``operation()`` while counting event-loop turns beside it."""
+        stop = asyncio.Event()
+        ticks = 0
+
+        async def ticker():
+            nonlocal ticks
+            while not stop.is_set():
+                ticks += 1
+                await asyncio.sleep(0)
+
+        ticker_task = asyncio.create_task(ticker())
+        start = time.perf_counter()
+        try:
+            result = await operation()
+        finally:
+            duration = time.perf_counter() - start
+            stop.set()
+            await ticker_task
+        return result, duration, ticks
+
+    def _skip(self, names, reason):
+        for name in names:
+            self.add_result(name, "streaming", 0.0, status="skipped", reason=reason)
+
+    async def _measure_one_shot(self):
+        """Compare the 2.1 one-shot helpers with gzip's calls in a thread."""
+        names = (
+            "decompress() one-shot",
+            "to_thread(gzip.decompress) reference",
+            "compress() one-shot",
+            "to_thread(gzip.compress) reference",
+        )
+        if not hasattr(aiogzip, "decompress") or not hasattr(aiogzip, "compress"):
+            self._skip(names, "target predates the one-shot helpers")
+            return
+        engine = aiogzip.engine_info().decompression
+        cases = (
+            (names[0], lambda: aiogzip.decompress(self.compressed), engine),
+            (
+                names[1],
+                lambda: asyncio.to_thread(gzip.decompress, self.compressed),
+                "stdlib-zlib",
+            ),
+        )
+        for name, operation, engine_name in cases:
+            output, duration, ticks = await self._timed_with_ticks(operation)
+            assert output == self.payload
+            self.add_result(
+                name,
+                "streaming",
+                duration,
+                output_bytes=len(output),
+                event_loop_ticks=ticks,
+                engine=engine_name,
+            )
+
+        cases = (
+            (
+                names[2],
+                lambda: aiogzip.compress(self.payload, compresslevel=6, mtime=0),
+            ),
+            (
+                names[3],
+                lambda: asyncio.to_thread(
+                    gzip.compress, self.payload, compresslevel=6, mtime=0
+                ),
+            ),
+        )
+        for name, operation in cases:
+            output, duration, ticks = await self._timed_with_ticks(operation)
+            assert gzip.decompress(output) == self.payload
+            self.add_result(
+                name,
+                "streaming",
+                duration,
+                compressed_bytes=len(output),
+                event_loop_ticks=ticks,
+                engine="stdlib-zlib",
+            )
+
+    async def _read_iterable(self, input_size, output_size):
+        reader = aiogzip.IterableReader(self._source(self.compressed, input_size))
+        total = 0
+        async with aiogzip.open(None, "rb", fileobj=reader, closefd=True) as stream:
+            while chunk := await stream.read(output_size):
+                total += len(chunk)
+        return total
+
+    async def _measure_iterable_reader(self, input_size, output_size):
+        """Read an async iterable through ``IterableReader``.
+
+        ``decompress_chunks`` with the same sizes is the comparison: both
+        decode the same source, one as a file handle and one as a stream.
+        """
+        name = (
+            f"IterableReader read ({input_size // 1024}K in, "
+            f"{output_size // 1024}K out)"
+        )
+        if not hasattr(aiogzip, "IterableReader"):
+            self._skip((name,), "target predates IterableReader")
+            return
+        total, duration, ticks = await self._timed_with_ticks(
+            lambda: self._read_iterable(input_size, output_size)
+        )
+        assert total == len(self.payload)
+        self.add_result(
+            name,
+            "streaming",
+            duration,
+            event_loop_ticks=ticks,
+            engine=aiogzip.engine_info().decompression,
+        )
+
     async def run_all(self):
         """Benchmark both iterable codecs and their file-API baselines."""
         self._measure_direct_codecs()
         await self._measure_stream(64 * 1024, 64 * 1024)
         await self._measure_stream(512 * 1024, 256 * 1024)
+        await self._measure_iterable_reader(64 * 1024, 64 * 1024)
+        await self._measure_iterable_reader(512 * 1024, 256 * 1024)
         await self._measure_file_reader()
+        await self._measure_one_shot()
         await self._measure_memory(
             "decompress_chunks compressible peak", self._stream_compressible
         )

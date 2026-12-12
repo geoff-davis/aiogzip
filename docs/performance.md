@@ -204,8 +204,11 @@ than `gzip` to faster, and made highly compressible bulk `read(-1)` about 12x
 
 The focused streaming benchmark compares source and output chunk sizes,
 file-reader/file-writer baselines, event-loop ticker progress, and peak Python
-allocations for highly compressible data. It also includes zlib-ng compression
-when the optional engine is installed:
+allocations for highly compressible data. It also times the one-shot
+`compress()` and `decompress()` beside `asyncio.to_thread()` running
+`gzip.compress()` and `gzip.decompress()`. It also times sized reads through
+`IterableReader` beside `decompress_chunks()` with the same source and output
+sizes. It includes zlib-ng compression when the optional engine is installed:
 
 ```bash
 uv run python benchmarks/run_benchmarks.py \
