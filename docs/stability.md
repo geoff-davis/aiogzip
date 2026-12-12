@@ -1,8 +1,10 @@
 # Stability policy
 
-aiogzip 2.0 is a stable release line. Its documented public API, defined
-below, has been frozen since `2.0.0b1`, and aiogzip follows
-[semantic versioning](https://semver.org/) for that API from 2.0.0 on.
+aiogzip 2.x is a stable release line, and aiogzip follows
+[semantic versioning](https://semver.org/) for its documented public API,
+defined below, from 2.0.0 on. The API that 2.0 shipped has been frozen since
+`2.0.0b1`. A name or parameter added in a later minor release is covered from
+that release: the 2.1 additions from 2.1.0.
 
 ## Versioning
 
@@ -30,7 +32,7 @@ is documented explicitly in the changelog.
 
 ## Python versions
 
-aiogzip 2.0 supports Python 3.11 through 3.15. A new CPython version is
+This release supports Python 3.11 through 3.15. A new CPython version is
 supported once it is released and the test matrix covers it, which can happen
 in a patch or minor release. Support for a CPython version that has reached
 end of life may be dropped in a minor release, never in a patch release, and
@@ -42,13 +44,14 @@ keep selecting the last compatible release.
 The canonical public import paths are the top-level `aiogzip` package and the
 `aiogzip.codec` module. The names documented in the [API reference](api.md),
 including the top-level `__all__` and `aiogzip.codec.__all__` inventories, are
-the supported 2.0 surface. The high-level asyncio APIs and the synchronous
+the supported 2.x surface. The high-level asyncio APIs and the synchronous
 codec receive the same compatibility commitment.
 
 Modules and names beginning with an underscore are private unless a name is
 also re-exported through a documented public path. In particular,
 `aiogzip._common`, `aiogzip._binary`, `aiogzip._text`,
-`aiogzip._inspection`, and `aiogzip._streaming` may change without notice.
+`aiogzip._inspection`, `aiogzip._streaming`, `aiogzip._oneshot` and
+`aiogzip._iterable_reader` may change without notice.
 Private caches, progress events, engine adapters, and scheduling details are
 not compatibility promises.
 
@@ -71,7 +74,7 @@ not compatibility promises.
   protocols are part of the typing contract. `CodecOperation` retains its
   iterable and deterministic `close()` shape. `ZlibEngine` remains a typing
   alias, currently represented by `Any`, rather than a runtime engine object.
-- Documented `GZIP_*` constant names and numeric values are frozen for 2.0.
+- Documented `GZIP_*` constant names and numeric values are frozen for 2.x.
 - Lifecycle, ownership, output-bound, integrity-validation, and cancellation
   behavior described in the user guides is part of the public contract.
 
