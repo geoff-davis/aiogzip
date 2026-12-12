@@ -79,6 +79,12 @@ for either.
 | `aiogzip.verify()` | `None` | None |
 | `python -m aiogzip inspect` and `verify` | No option; always unlimited | None |
 
+An `aiogzip.IterableReader` is not an entry point of its own: it is read
+through `open()` as a `fileobj`, so the `open()` row applies, including
+`max_rewind_cache_size` for backward seeks. The gzip handle reads it in sized
+pieces, so it holds at most one item from its source at a time; the source
+decides how large an item is.
+
 One thing is not limited anywhere:
 
 - **The compressed input size.** aiogzip reads until the source ends. Check
