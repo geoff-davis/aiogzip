@@ -26,6 +26,7 @@ from . import _engine
 from ._binary import AsyncGzipBinaryFile, ConcurrentOperationError
 from ._codec_async import _WriteBudget
 from ._common import (
+    _DEFAULT_BATCH_HINT,
     _MAX_CHUNK_SIZE,
     WithAsyncRead,
     WithAsyncReadWrite,
@@ -362,11 +363,9 @@ class AsyncGzipTextFile:
     # strings at once. 256 KiB matches the default chunk_size, so the common
     # case still splits a whole chunk in a single pass.
     _LINE_BATCH_CHARS = 256 * 1024
-    # Default characters-per-batch for iter_batches(). Chosen by interleaved
-    # min-of-N benchmark on a 1M-line file: throughput is flat from 256 KiB
-    # to ~1 MiB and degrades slightly above 2 MiB, so 1 MiB takes the top of
-    # the flat range while keeping per-batch memory modest.
-    DEFAULT_BATCH_HINT = 1024 * 1024
+    # Default characters-per-batch for iter_batches(); shared with the binary
+    # handle, which counts bytes.
+    DEFAULT_BATCH_HINT = _DEFAULT_BATCH_HINT
 
     def __init__(
         self,
