@@ -64,6 +64,11 @@ All notable changes to this project will be documented in this file.
   "Gzip over S3 with fsspec", which changes its link anchor. (#205)
 - **The command line is documented**: `python -m aiogzip inspect` and
   `verify`, with `--json` and the exit status. (#205)
+- The migration guide has a "New in 2.1" section that maps each 2.0
+  workaround to the 2.1 name that replaces it. The README and the docs home
+  page show `compress()`, `decompress()` and `IterableReader`; the home page
+  no longer says that aiogzip has no whole-buffer helpers. `SECURITY.md`
+  says which limits apply to a source read through `IterableReader`.
 
 ## [2.0.3] - 2026-11-26
 
