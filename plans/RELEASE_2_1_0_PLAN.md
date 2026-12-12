@@ -3,9 +3,8 @@
 > **Status:** active from 2026-11-16, when the maintainer decided D1 to D8
 > (§2). Drafted on 2026-11-14. 2.0.3 was published on 2026-11-26 and `main`
 > moved to `2.1.0.dev0` the same day, which meets M01's release condition.
-> As of 2026-12-09, M01 to M05, M09 and M14 are done. M06 is the one stretch
-> gate still in scope; M07 and M08 moved to 2.2 by the maintainer's decision
-> that day. Next is M10.
+> As of 2026-12-12, M01 to M06, M09 and M14 are done. M07 and M08 moved to
+> 2.2 by the maintainer's decision of 2026-12-09. Next is M10.
 >
 > **Theme:** gzip from anywhere, not just files. 2.1.0 is the first feature
 > release after 2.0. It adds public names and changes none.
@@ -109,7 +108,7 @@ merges before then.
 - [x] M03
 - [x] M04
 - [x] M05
-- [ ] M06
+- [x] M06
 - [ ] M07 (moved to 2.2)
 - [ ] M08 (moved to 2.2)
 - [x] M09
@@ -129,6 +128,7 @@ Where each gate closed:
   than its a1 figure has its own issue (#247).
 - M03: #199, shipped in 2.0.3.
 - M04: #243. M05: #244.
+- M06: #260, with [its benchmark record](benchmarks/v2.1.0-m06-binary-iteration.md).
 - M09: #205 and this plan's docs PR, which added the "New in 2.1" migration
   section and updated the README, the docs home page and `SECURITY.md`.
 - M14: #248, with `__slots__` on the codec (#256) recovering the per-member
@@ -227,6 +227,9 @@ Stretch. Acceptance:
 - `tell()` is exact at every batch and chunk boundary.
 - Interleaved `io,micro` comparison against M02 shows no regression in the
   existing read and readline benchmarks.
+
+The comparison ran on 2026-12-11 and found no regression; see
+[the M06 benchmark record](benchmarks/v2.1.0-m06-binary-iteration.md).
 
 ### M07: handle parity
 
