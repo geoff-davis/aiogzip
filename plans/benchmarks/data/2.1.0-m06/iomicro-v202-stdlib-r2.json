@@ -1,0 +1,549 @@
+{
+  "schema_version": 2,
+  "status": "complete",
+  "timestamp": 1796978080.9663918,
+  "categories": [
+    "io",
+    "micro"
+  ],
+  "data_size_mb": 8,
+  "repeat": 5,
+  "regression_profile": null,
+  "regression_mode": null,
+  "source": {
+    "source_root": "/home/geoff/.cache/aiogzip-bench-m06/v202",
+    "aiogzip_file": "/home/geoff/.cache/aiogzip-bench-m06/v202/src/aiogzip/__init__.py",
+    "package_version": "2.0.2",
+    "target_commit": "50c8d59ac36757548bc3b1d37de25a2a081e9286",
+    "target_describe": "v2.0.2",
+    "target_dirty": false
+  },
+  "environment": {
+    "source_root": "/home/geoff/.cache/aiogzip-bench-m06/v202",
+    "aiogzip_file": "/home/geoff/.cache/aiogzip-bench-m06/v202/src/aiogzip/__init__.py",
+    "package_version": "2.0.2",
+    "target_commit": "50c8d59ac36757548bc3b1d37de25a2a081e9286",
+    "target_describe": "v2.0.2",
+    "target_dirty": false,
+    "environment_label": "M06 night 2026-12-11 v202",
+    "runner_root": "/home/geoff/.cache/aiogzip-bench-m06/runner",
+    "runner_commit": "7e77b82e8f339e2c5746cecfd5c437ff7452eb79",
+    "regression_harness_sha256": "64c3c0e2431ac265b10736940bcddebb8c775f9e6cf6115dc3a26d21a3af6d27",
+    "python_implementation": "CPython",
+    "python_version": "3.14.2 (main, Dec 17 2025, 21:08:09) [Clang 21.1.4 ]",
+    "python_executable": "/home/geoff/Projects/personal/aiogzip/.venv/bin/python",
+    "platform": "Linux-6.17.0-41-generic-x86_64-with-glibc2.42",
+    "os_name": "Linux",
+    "os_release": "6.17.0-41-generic",
+    "kernel_version": "#41-Ubuntu SMP PREEMPT_DYNAMIC Sat Jun 20 18:01:40 UTC 2026",
+    "architecture": "x86_64",
+    "libc": [
+      "glibc",
+      "2.42"
+    ],
+    "processor": "",
+    "cpu_count": 32,
+    "ram_bytes": 131894407168,
+    "filesystem_temp_root": "/tmp",
+    "zlib_compile_version": "1.3.1",
+    "zlib_runtime_version": "1.3.1",
+    "zlib_ng_package_version": "1.1.0",
+    "active_engines": {
+      "compression": "stdlib-zlib",
+      "decompression": "stdlib-zlib",
+      "crc32": "stdlib-zlib"
+    },
+    "requested_engine": "stdlib",
+    "forced_engine": "stdlib",
+    "uv_version": "uv 0.13.6 (x86_64-unknown-linux-gnu)",
+    "uv_lock_sha256": "51abf84414eef29c83bc3a553080a0e2e6400612aca697ac68921aeb24029601",
+    "cpu_affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31
+    ],
+    "cpu_governor": "powersave",
+    "cpu_boost": "enabled",
+    "system_load": [
+      0.89208984375,
+      0.6083984375,
+      0.775390625
+    ],
+    "garbage_collection_enabled": true,
+    "garbage_collection_thresholds": [
+      2000,
+      10,
+      0
+    ]
+  },
+  "completed_categories": [
+    "io",
+    "micro"
+  ],
+  "results": [
+    {
+      "name": "Binary I/O (10-byte chunks, stress test)",
+      "category": "io",
+      "duration": 1.0084831258282065,
+      "duration_samples": [
+        1.2699176892638206,
+        1.002694540657103,
+        1.0084831258282065,
+        1.0089338086545467,
+        1.003312279470265
+      ],
+      "median_absolute_deviation": 0.0051708463579416275,
+      "duration_min": 1.002694540657103,
+      "duration_max": 1.2699176892638206,
+      "metrics": {
+        "aiogzip_write": "1.003s",
+        "aiogzip_read": "0.005s",
+        "gzip_write": "0.234s",
+        "gzip_read": "0.004s",
+        "speedup": "4.23x slower",
+        "chunks_written": 838860,
+        "chunks_per_sec": "836211",
+        "suite_repeats": 5
+      }
+    },
+    {
+      "name": "Binary I/O (bulk, single write/read)",
+      "category": "io",
+      "duration": 0.12942225579172373,
+      "duration_samples": [
+        0.12942225579172373,
+        0.12907308898866177,
+        0.1329784905537963,
+        0.134330028668046,
+        0.12913163751363754
+      ],
+      "median_absolute_deviation": 0.00034916680306196213,
+      "duration_min": 0.12907308898866177,
+      "duration_max": 0.134330028668046,
+      "metrics": {
+        "aiogzip_write": "0.125s",
+        "aiogzip_read": "0.005s",
+        "gzip_write": "0.120s",
+        "gzip_read": "0.004s",
+        "speedup": "1.04x slower",
+        "aiogzip_throughput": "61.8 MB/s",
+        "gzip_throughput": "64.5 MB/s",
+        "suite_repeats": 5
+      }
+    },
+    {
+      "name": "Binary I/O (64KB chunks, 128 chunks)",
+      "category": "io",
+      "duration": 0.13025906961411238,
+      "duration_samples": [
+        0.13025906961411238,
+        0.12723743449896574,
+        0.13547490257769823,
+        0.13339813705533743,
+        0.1261014575138688
+      ],
+      "median_absolute_deviation": 0.003139067441225052,
+      "duration_min": 0.1261014575138688,
+      "duration_max": 0.13547490257769823,
+      "metrics": {
+        "aiogzip_write": "0.126s",
+        "aiogzip_read": "0.004s",
+        "gzip_write": "0.118s",
+        "gzip_read": "0.002s",
+        "speedup": "1.08x slower",
+        "suite_repeats": 5
+      }
+    },
+    {
+      "name": "Text write (bulk, compression level 6)",
+      "category": "io",
+      "duration": 0.18823477253317833,
+      "duration_samples": [
+        0.18683918379247189,
+        0.18860425055027008,
+        0.18773282412439585,
+        0.18823477253317833,
+        0.1885194005444646
+      ],
+      "median_absolute_deviation": 0.0003694780170917511,
+      "duration_min": 0.18683918379247189,
+      "duration_max": 0.18860425055027008,
+      "metrics": {
+        "aiogzip_time": "0.1882s",
+        "gzip_time": "0.1860s",
+        "speedup": "1.01x slower",
+        "aiogzip_throughput": "42.5 MB/s",
+        "gzip_throughput": "43.0 MB/s",
+        "suite_repeats": 5
+      }
+    },
+    {
+      "name": "Text read (bulk, identical fixture)",
+      "category": "io",
+      "duration": 0.012504884973168373,
+      "duration_samples": [
+        0.012504884973168373,
+        0.012363607995212078,
+        0.012823757715523243,
+        0.012227479368448257,
+        0.012504925020039082
+      ],
+      "median_absolute_deviation": 0.000141276977956295,
+      "duration_min": 0.012227479368448257,
+      "duration_max": 0.012823757715523243,
+      "metrics": {
+        "aiogzip_time": "0.0125s",
+        "gzip_time": "0.0113s",
+        "speedup": "1.11x slower",
+        "aiogzip_throughput": "639.8 MB/s",
+        "gzip_throughput": "708.3 MB/s",
+        "suite_repeats": 5
+      }
+    },
+    {
+      "name": "Text line iteration (default, identical fixture)",
+      "category": "io",
+      "duration": 0.01811198703944683,
+      "duration_samples": [
+        0.018002931028604507,
+        0.018016495741903782,
+        0.01811198703944683,
+        0.01816007774323225,
+        0.018245479092001915
+      ],
+      "median_absolute_deviation": 9.549129754304886e-05,
+      "duration_min": 0.018002931028604507,
+      "duration_max": 0.018245479092001915,
+      "metrics": {
+        "aiogzip_time": "0.0181s",
+        "gzip_time": "0.0114s",
+        "speedup": "1.59x slower",
+        "aiogzip_lines_per_sec": "4077355",
+        "gzip_lines_per_sec": "6496512",
+        "lines": 73849,
+        "suite_repeats": 5
+      }
+    },
+    {
+      "name": "Text line iteration (tuned, identical fixture)",
+      "category": "io",
+      "duration": 0.018458823673427105,
+      "duration_samples": [
+        0.018290042877197266,
+        0.018206135369837284,
+        0.018501955084502697,
+        0.018458823673427105,
+        0.018507374450564384
+      ],
+      "median_absolute_deviation": 4.855077713727951e-05,
+      "duration_min": 0.018206135369837284,
+      "duration_max": 0.018507374450564384,
+      "metrics": {
+        "aiogzip_time": "0.0185s",
+        "gzip_time": "0.0113s",
+        "speedup": "1.64x slower",
+        "aiogzip_lines_per_sec": "4000742",
+        "gzip_lines_per_sec": "6563255",
+        "lines": 73849,
+        "tuning": "newline=\"\\n\", chunk_size=512 KiB",
+        "suite_repeats": 5
+      }
+    },
+    {
+      "name": "Flush operations (100 flushes)",
+      "category": "io",
+      "duration": 0.004739050753414631,
+      "duration_samples": [
+        0.004295331425964832,
+        0.014914581552147865,
+        0.004319838248193264,
+        0.004739050753414631,
+        0.005094203166663647
+      ],
+      "median_absolute_deviation": 0.0004192125052213669,
+      "duration_min": 0.004295331425964832,
+      "duration_max": 0.014914581552147865,
+      "metrics": {
+        "ops_per_sec": "21101",
+        "suite_repeats": 5
+      }
+    },
+    {
+      "name": "Read-all isolated (compressible, read-only timing)",
+      "category": "io",
+      "duration": 0.013685908168554306,
+      "duration_samples": [
+        0.013685908168554306,
+        0.01875089481472969,
+        0.013570981100201607,
+        0.013644910417497158,
+        0.013876138255000114
+      ],
+      "median_absolute_deviation": 0.00011492706835269928,
+      "duration_min": 0.013570981100201607,
+      "duration_max": 0.01875089481472969,
+      "metrics": {
+        "aiogzip_read_best": "13.69ms",
+        "gzip_read_best": "14.40ms",
+        "aiogzip_throughput": "584.5 MB/s",
+        "speedup": "1.05x faster",
+        "suite_repeats": 5
+      }
+    },
+    {
+      "name": "Text large reads (sized read + long line, O(n) accumulation)",
+      "category": "io",
+      "duration": 0.015506579540669918,
+      "duration_samples": [
+        0.015545785427093506,
+        0.017878975719213486,
+        0.015243813395500183,
+        0.015144797042012215,
+        0.015506579540669918
+      ],
+      "median_absolute_deviation": 0.00026276614516973495,
+      "duration_min": 0.015144797042012215,
+      "duration_max": 0.017878975719213486,
+      "metrics": {
+        "read_size_best": "15.51ms",
+        "readline_long_best": "15.58ms",
+        "read_size_throughput": "515.9 Mchar/s",
+        "suite_repeats": 5
+      }
+    },
+    {
+      "name": "read(-1) - 1MB file",
+      "category": "micro",
+      "duration": 0.0017922796402126552,
+      "duration_samples": [
+        0.0017922796402126552,
+        0.0018183040898293256,
+        0.0017759098671376705,
+        0.001760462848469615,
+        0.0017994519881904126
+      ],
+      "median_absolute_deviation": 1.636977307498469e-05,
+      "duration_min": 0.001760462848469615,
+      "duration_max": 0.0018183040898293256,
+      "metrics": {
+        "iterations": 100,
+        "avg_time_ms": "1.792ms",
+        "suite_repeats": 5
+      }
+    },
+    {
+      "name": "Line iteration - 100K lines",
+      "category": "micro",
+      "duration": 0.014192099124193192,
+      "duration_samples": [
+        0.014275820491214593,
+        0.014024619447688262,
+        0.01415798186014096,
+        0.014250850801666578,
+        0.014192099124193192
+      ],
+      "median_absolute_deviation": 5.8751677473385666e-05,
+      "duration_min": 0.014024619447688262,
+      "duration_max": 0.014275820491214593,
+      "metrics": {
+        "iterations": 30,
+        "avg_time_ms": "14.192ms",
+        "lines_per_sec": "7046174",
+        "suite_repeats": 5
+      }
+    },
+    {
+      "name": "readline() loop - 100K lines",
+      "category": "micro",
+      "duration": 0.01616227418805162,
+      "duration_samples": [
+        0.01616227418805162,
+        0.016304964137574037,
+        0.016100651243080695,
+        0.016443368109563986,
+        0.016128730867058037
+      ],
+      "median_absolute_deviation": 6.162294497092519e-05,
+      "duration_min": 0.016100651243080695,
+      "duration_max": 0.016443368109563986,
+      "metrics": {
+        "iterations": 30,
+        "avg_time_ms": "16.162ms",
+        "lines_per_sec": "6187248",
+        "suite_repeats": 5
+      }
+    },
+    {
+      "name": "readlines() - 100K lines",
+      "category": "micro",
+      "duration": 0.00517843347042799,
+      "duration_samples": [
+        0.005191608921935161,
+        0.0052395911887288095,
+        0.005173292476683855,
+        0.005046560770521561,
+        0.00517843347042799
+      ],
+      "median_absolute_deviation": 1.3175451507171747e-05,
+      "duration_min": 0.005046560770521561,
+      "duration_max": 0.0052395911887288095,
+      "metrics": {
+        "iterations": 30,
+        "avg_time_ms": "5.178ms",
+        "lines_per_sec": "19310859",
+        "suite_repeats": 5
+      }
+    },
+    {
+      "name": "readlines(1 MiB) batches - 100K lines",
+      "category": "micro",
+      "duration": 0.005159734499951204,
+      "duration_samples": [
+        0.005159734499951204,
+        0.005218391368786494,
+        0.005196428081641595,
+        0.0050285908704002695,
+        0.005153433388719956
+      ],
+      "median_absolute_deviation": 3.6693581690391136e-05,
+      "duration_min": 0.0050285908704002695,
+      "duration_max": 0.005218391368786494,
+      "metrics": {
+        "iterations": 30,
+        "avg_time_ms": "5.160ms",
+        "lines_per_sec": "19380842",
+        "suite_repeats": 5
+      }
+    },
+    {
+      "name": "Small writes (1000 x 120 bytes)",
+      "category": "micro",
+      "duration": 0.001577252522110939,
+      "duration_samples": [
+        0.001577252522110939,
+        0.0016698073595762253,
+        0.0016185808926820755,
+        0.001432778313755989,
+        0.001491510309278965
+      ],
+      "median_absolute_deviation": 8.574221283197403e-05,
+      "duration_min": 0.001432778313755989,
+      "duration_max": 0.0016698073595762253,
+      "metrics": {
+        "ops_per_sec": "634014",
+        "suite_repeats": 5
+      }
+    },
+    {
+      "name": "Text writelines batching (10K lines)",
+      "category": "micro",
+      "duration": 0.0017502103000879288,
+      "duration_samples": [
+        0.0017502103000879288,
+        0.0017700567841529846,
+        0.0018250411376357079,
+        0.0015165982767939568,
+        0.0015296731144189835
+      ],
+      "median_absolute_deviation": 7.483083754777908e-05,
+      "duration_min": 0.0015165982767939568,
+      "duration_max": 0.0018250411376357079,
+      "metrics": {
+        "individual_time": "13.292ms",
+        "batched_time": "1.750ms",
+        "speedup": "7.59x",
+        "suite_repeats": 5
+      }
+    },
+    {
+      "name": "Binary readline (200KB line, 17-byte chunks)",
+      "category": "micro",
+      "duration": 0.0008265145495533943,
+      "duration_samples": [
+        0.0008247402869164944,
+        0.0008239473029971123,
+        0.0008621059916913509,
+        0.0008374119736254215,
+        0.0008265145495533943
+      ],
+      "median_absolute_deviation": 2.567246556281987e-06,
+      "duration_min": 0.0008239473029971123,
+      "duration_max": 0.0008621059916913509,
+      "metrics": {
+        "iterations": 50,
+        "avg_time_ms": "0.827ms",
+        "suite_repeats": 5
+      }
+    },
+    {
+      "name": "Binary read1 (2MiB, 4KiB buffers)",
+      "category": "micro",
+      "duration": 0.014303229407717784,
+      "duration_samples": [
+        0.014676228786508242,
+        0.014303229407717784,
+        0.014406832059224446,
+        0.014190487874050936,
+        0.014173702181627354
+      ],
+      "median_absolute_deviation": 0.0001127415336668481,
+      "duration_min": 0.014173702181627354,
+      "duration_max": 0.014676228786508242,
+      "metrics": {
+        "iterations": 30,
+        "avg_time_ms": "14.303ms",
+        "suite_repeats": 5
+      }
+    },
+    {
+      "name": "Binary readinto1 (2MiB, 4KiB buffers)",
+      "category": "micro",
+      "duration": 0.014524118167658646,
+      "duration_samples": [
+        0.014612929926564296,
+        0.014694597665220499,
+        0.014524118167658646,
+        0.01422133504723509,
+        0.014369965096314748
+      ],
+      "median_absolute_deviation": 0.00015415307134389843,
+      "duration_min": 0.01422133504723509,
+      "duration_max": 0.014694597665220499,
+      "metrics": {
+        "iterations": 30,
+        "avg_time_ms": "14.524ms",
+        "suite_repeats": 5
+      }
+    }
+  ],
+  "completed_at": 1796978108.2700105
+}

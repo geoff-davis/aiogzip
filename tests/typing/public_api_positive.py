@@ -177,6 +177,17 @@ async def iterable_reader_contract() -> None:
     await reader.aclose()
 
 
+async def binary_iteration_contract() -> None:
+    async with aiogzip.open(path, "rb") as f:
+        assert_type(f.iter_batches(), AsyncIterator[list[bytes]])
+        assert_type(f.iter_batches(4096), AsyncIterator[list[bytes]])
+        assert_type(f.iter_chunks(1 << 20), AsyncIterator[bytes])
+        async for batch in f.iter_batches(hint=4096):
+            assert_type(batch, list[bytes])
+        async for chunk in f.iter_chunks(size=4096):
+            assert_type(chunk, bytes)
+
+
 async def one_shot_contract() -> None:
     assert_type(await aiogzip.compress(b"payload"), bytes)
     assert_type(await aiogzip.compress(bytearray(b"payload"), mtime=0), bytes)
