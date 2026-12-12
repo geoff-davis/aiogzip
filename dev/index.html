@@ -1045,6 +1045,12 @@ text from it through <code>open()</code>.</p>
 <a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a>
 <a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
 </code></pre></div>
+<p>On the binary layer, <code>iter_batches()</code> keeps the same guarantee: <code>await f.tell()</code>
+between batches is the plain offset of the next line, so you can checkpoint
+once per batch instead of once per line. <code>iter_chunks(size)</code> also reports exact
+byte offsets, but a chunk can end inside a line or a multibyte character, so
+resume from a line boundary rather than a chunk boundary. See
+<a href="api/#binary-iteration">binary iteration</a>.</p>
 <p><code>seek()</code> to a forward plain offset is <strong>O(n)</strong>: gzip cannot index into a compressed stream, so <code>aiogzip</code> restarts decompression from the beginning and replays <code>offset</code> bytes. If the replay cost matters, checkpoint at a coarse granularity (e.g. every N lines) rather than after every line.</p>
 
 

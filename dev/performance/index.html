@@ -1358,6 +1358,10 @@ throughput was flat for hints between 256 KiB and ~1 MiB (degrading slightly
 above 2 MiB — there is no benefit to very large batches). Use ordinary
 <code>async for</code> when per-line backpressure or the smallest practical result
 buffer matters more than throughput.</p>
+<p>The binary handle has the same <code>iter_batches(hint)</code>, counting bytes, for code
+that needs exact <code>tell()</code> offsets between batches. For bulk binary reads,
+<code>iter_chunks(size)</code> replaces a <code>while chunk := await f.read(size)</code> loop. See
+<a href="../api/#binary-iteration">binary iteration</a>.</p>
 <h3 id="5-buffer-management">5. Buffer Management</h3>
 <p><code>aiogzip</code> maintains an internal buffer.</p>
 <ul>
