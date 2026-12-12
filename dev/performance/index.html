@@ -1268,8 +1268,11 @@ than <code>gzip</code> to faster, and made highly compressible bulk <code>read(-
 <h3 id="async-iterable-streaming-benchmarks">Async-iterable streaming benchmarks</h3>
 <p>The focused streaming benchmark compares source and output chunk sizes,
 file-reader/file-writer baselines, event-loop ticker progress, and peak Python
-allocations for highly compressible data. It also includes zlib-ng compression
-when the optional engine is installed:</p>
+allocations for highly compressible data. It also times the one-shot
+<code>compress()</code> and <code>decompress()</code> beside <code>asyncio.to_thread()</code> running
+<code>gzip.compress()</code> and <code>gzip.decompress()</code>. It also times sized reads through
+<code>IterableReader</code> beside <code>decompress_chunks()</code> with the same source and output
+sizes. It includes zlib-ng compression when the optional engine is installed:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>benchmarks/run_benchmarks.py<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span>--category<span class="w"> </span>streaming<span class="w"> </span>--size<span class="w"> </span><span class="m">32</span><span class="w"> </span>--repeat<span class="w"> </span><span class="m">3</span>
 </code></pre></div>
