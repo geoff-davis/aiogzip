@@ -79,6 +79,9 @@ All notable changes to this project will be documented in this file.
   page show `compress()`, `decompress()` and `IterableReader`; the home page
   no longer says that aiogzip has no whole-buffer helpers. `SECURITY.md`
   says which limits apply to a source read through `IterableReader`.
+- The stability policy now covers the 2.x line rather than 2.0 alone. It says
+  that the names and parameters added in 2.1 carry the same compatibility
+  commitment from 2.1.0.
 
 ## [2.0.3] - 2026-11-26
 
