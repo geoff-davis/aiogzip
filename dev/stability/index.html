@@ -858,9 +858,11 @@
 
 
 <h1 id="stability-policy">Stability policy</h1>
-<p>aiogzip 2.0 is a stable release line. Its documented public API, defined
-below, has been frozen since <code>2.0.0b1</code>, and aiogzip follows
-<a href="https://semver.org/">semantic versioning</a> for that API from 2.0.0 on.</p>
+<p>aiogzip 2.x is a stable release line, and aiogzip follows
+<a href="https://semver.org/">semantic versioning</a> for its documented public API,
+defined below, from 2.0.0 on. The API that 2.0 shipped has been frozen since
+<code>2.0.0b1</code>. A name or parameter added in a later minor release is covered from
+that release: the 2.1 additions from 2.1.0.</p>
 <h2 id="versioning">Versioning</h2>
 <ul>
 <li>A <strong>patch release</strong> (2.0.x) contains compatible correctness and security
@@ -883,7 +885,7 @@ next major release.</p>
 response, such as rejecting input that was previously accepted. Such a change
 is documented explicitly in the changelog.</p>
 <h2 id="python-versions">Python versions</h2>
-<p>aiogzip 2.0 supports Python 3.11 through 3.15. A new CPython version is
+<p>This release supports Python 3.11 through 3.15. A new CPython version is
 supported once it is released and the test matrix covers it, which can happen
 in a patch or minor release. Support for a CPython version that has reached
 end of life may be dropped in a minor release, never in a patch release, and
@@ -893,12 +895,13 @@ keep selecting the last compatible release.</p>
 <p>The canonical public import paths are the top-level <code>aiogzip</code> package and the
 <code>aiogzip.codec</code> module. The names documented in the <a href="../api/">API reference</a>,
 including the top-level <code>__all__</code> and <code>aiogzip.codec.__all__</code> inventories, are
-the supported 2.0 surface. The high-level asyncio APIs and the synchronous
+the supported 2.x surface. The high-level asyncio APIs and the synchronous
 codec receive the same compatibility commitment.</p>
 <p>Modules and names beginning with an underscore are private unless a name is
 also re-exported through a documented public path. In particular,
 <code>aiogzip._common</code>, <code>aiogzip._binary</code>, <code>aiogzip._text</code>,
-<code>aiogzip._inspection</code>, and <code>aiogzip._streaming</code> may change without notice.
+<code>aiogzip._inspection</code>, <code>aiogzip._streaming</code>, <code>aiogzip._oneshot</code> and
+<code>aiogzip._iterable_reader</code> may change without notice.
 Private caches, progress events, engine adapters, and scheduling details are
 not compatibility promises.</p>
 <h2 id="what-the-freeze-covers">What the freeze covers</h2>
@@ -920,7 +923,7 @@ not compatibility promises.</p>
   protocols are part of the typing contract. <code>CodecOperation</code> retains its
   iterable and deterministic <code>close()</code> shape. <code>ZlibEngine</code> remains a typing
   alias, currently represented by <code>Any</code>, rather than a runtime engine object.</li>
-<li>Documented <code>GZIP_*</code> constant names and numeric values are frozen for 2.0.</li>
+<li>Documented <code>GZIP_*</code> constant names and numeric values are frozen for 2.x.</li>
 <li>Lifecycle, ownership, output-bound, integrity-validation, and cancellation
   behavior described in the user guides is part of the public contract.</li>
 </ul>
