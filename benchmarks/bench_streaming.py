@@ -397,14 +397,17 @@ class StreamingBenchmarks(BenchmarkBase):
         )
 
     async def run_all(self):
-        """Benchmark both iterable codecs and their file-API baselines."""
+        """Benchmark both iterable codecs and their file-API baselines.
+
+        The 2.1 cases run last. They are skipped on older targets, so placing
+        them earlier would leave the cases after them starting from a
+        different heap and thread state on each target: the M11 run measured
+        that as a false 13-18% gap in the compressible-peak cases on zlib-ng.
+        """
         self._measure_direct_codecs()
         await self._measure_stream(64 * 1024, 64 * 1024)
         await self._measure_stream(512 * 1024, 256 * 1024)
-        await self._measure_iterable_reader(64 * 1024, 64 * 1024)
-        await self._measure_iterable_reader(512 * 1024, 256 * 1024)
         await self._measure_file_reader()
-        await self._measure_one_shot()
         await self._measure_memory(
             "decompress_chunks compressible peak", self._stream_compressible
         )
@@ -417,6 +420,9 @@ class StreamingBenchmarks(BenchmarkBase):
             await self._measure_compression(512 * 1024, 256 * 1024, fast=True)
         await self._measure_file_writer()
         await self._measure_compression_memory()
+        await self._measure_iterable_reader(64 * 1024, 64 * 1024)
+        await self._measure_iterable_reader(512 * 1024, 256 * 1024)
+        await self._measure_one_shot()
 
 
 def _have_fast_compression():

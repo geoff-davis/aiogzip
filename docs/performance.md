@@ -222,6 +222,26 @@ offloaded, trading a thread hop for event-loop responsiveness. Measure with
 source chunk sizes representative of the real producer rather than selecting
 solely from synthetic throughput.
 
+On the 2.1.0 candidate, these were the fastest times on 8 MiB of random data,
+with the stdlib engine first and zlib-ng second. Each case ran beside an
+event-loop ticker, so the thread-based comparisons share the GIL with a busy
+loop. Both measured on one x86-64 Linux machine with CPython 3.14.
+
+| Case | stdlib | zlib-ng |
+| --- | ---: | ---: |
+| `await aiogzip.decompress(data)` | 2.11 ms | 1.00 ms |
+| `await asyncio.to_thread(gzip.decompress, data)` | 5.56 ms | 4.68 ms |
+| `await aiogzip.compress(data)`, level 6 | 120 ms | 119 ms |
+| `await asyncio.to_thread(gzip.compress, data)`, level 6 | 122 ms | 122 ms |
+| `IterableReader` sized reads, 64 KiB items and reads | 3.03 ms | 2.00 ms |
+| `decompress_chunks()`, same source and output sizes | 2.31 ms | 1.25 ms |
+
+`IterableReader` costs more than `decompress_chunks()` because it goes through
+the file handle's read path. Use it when you need `readline()`, text mode or
+sized reads; to pass decompressed chunks along, `decompress_chunks()` is the
+cheaper choice. The full results are in the
+[M11 record](https://github.com/geoff-davis/aiogzip/blob/main/plans/benchmarks/v2.1.0-m11-performance-check.md).
+
 The synchronous `GzipEncoder` and `GzipDecoder` never offload. Their direct
 8 MiB release measurements are informational because v1.11.0 had no public
 codec equivalent. `GzipEncoder` measured 120.77 ms beside a 118.56 ms
