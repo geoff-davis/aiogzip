@@ -86,11 +86,16 @@ though it remains a public string synchronized with package metadata.
 
 ## Supported release lines
 
-The 2.0 line receives correctness and security fixes. The 1.x line, which
-still serves Python 3.8 through 3.10, receives security fixes only, until
-2027-04-30; after that date it receives no further releases. Python 3.10, the
-last of those interpreters, reached end of life on 2026-10-01. Fixes made in
-2.0 are not backported to 1.x unless they are security fixes. See the
+Correctness and security fixes ship in patch releases of the newest 2.x minor
+release. Once a new minor release is published, earlier 2.x minors receive no
+further releases: minor releases are compatible, so upgrading within 2.x is the
+way to get a fix. For example, once 2.1.0 is out, fixes ship as 2.1.x and not
+as 2.0.x.
+
+The 1.x line, which still serves Python 3.8 through 3.10, receives security
+fixes only, until 2027-04-30; after that date it receives no further releases.
+Python 3.10, the last of those interpreters, reached end of life on 2026-10-01.
+Fixes made in 2.x are not backported to 1.x unless they are security fixes. See the
 [security policy](https://github.com/geoff-davis/aiogzip/security/policy) for
 how to report a vulnerability.
 

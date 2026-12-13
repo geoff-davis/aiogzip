@@ -82,6 +82,9 @@ All notable changes to this project will be documented in this file.
 - The stability policy now covers the 2.x line rather than 2.0 alone. It says
   that the names and parameters added in 2.1 carry the same compatibility
   commitment from 2.1.0.
+- The stability policy says which 2.x releases get fixes: patch releases of
+  the newest minor. Once 2.1.0 is published, there are no further 2.0.x
+  releases.
 
 ## [2.0.3] - 2026-11-26
 

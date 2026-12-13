@@ -84,6 +84,12 @@ and #234, and the fix for #233 once its PR (#236) merges. `main` moves to
 `2.1.0.dev0` after 2.0.3 is published. No PR that adds a public name
 merges before then.
 
+**D2, after 2.1.0.** On 2026-12-13 the maintainer decided that only the
+newest 2.x minor receives fixes. Until 2.1.0 is published, a needed 2.0
+patch still comes from a `2.0.x` branch cut from v2.0.3. Once 2.1.0 is out,
+fixes ship as 2.1.x and there are no further 2.0.x releases.
+`docs/stability.md` says so under "Supported release lines".
+
 ## 3. Gate register
 
 | Gate | Item | Issue | Acceptance |
