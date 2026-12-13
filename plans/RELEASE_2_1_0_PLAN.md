@@ -3,8 +3,8 @@
 > **Status:** active from 2026-11-16, when the maintainer decided D1 to D8
 > (§2). Drafted on 2026-11-14. 2.0.3 was published on 2026-11-26 and `main`
 > moved to `2.1.0.dev0` the same day, which meets M01's release condition.
-> As of 2026-12-12, M01 to M06, M09 and M14 are done. M07 and M08 moved to
-> 2.2 by the maintainer's decision of 2026-12-09. Next is M10.
+> As of 2026-12-13, M01 to M06, M09 to M11 and M14 are done. M07 and M08
+> moved to 2.2 by the maintainer's decision of 2026-12-09. Next is M12.
 >
 > **Theme:** gzip from anywhere, not just files. 2.1.0 is the first feature
 > release after 2.0. It adds public names and changes none.
@@ -118,8 +118,8 @@ fixes ship as 2.1.x and there are no further 2.0.x releases.
 - [ ] M07 (moved to 2.2)
 - [ ] M08 (moved to 2.2)
 - [x] M09
-- [ ] M10
-- [ ] M11
+- [x] M10
+- [x] M11
 - [ ] M12
 - [ ] M13
 - [x] M14
@@ -137,6 +137,11 @@ Where each gate closed:
 - M06: #260, with [its benchmark record](benchmarks/v2.1.0-m06-binary-iteration.md).
 - M09: #205 and this plan's docs PR, which added the "New in 2.1" migration
   section and updated the README, the docs home page and `SECURITY.md`.
+- M10: #263, which extended `docs/stability.md` to the 2.x line; the
+  manifest, its CI check and the export and typing tests were already in place.
+- M11: [the M11 record](benchmarks/v2.1.0-m11-performance-check.md), with the
+  benchmarks from #264. No regression. The two zlib-ng streaming gaps over
+  5% came from the benchmark's run order, which a targeted test confirmed.
 - M14: #248, with `__slots__` on the codec (#256) recovering the per-member
   cost it measured.
 - M07 and M08: moved to 2.2 (§2, D1).

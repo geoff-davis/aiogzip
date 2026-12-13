@@ -1125,6 +1125,27 @@ def test_one_shot_and_iterable_reader_benchmarks_skip_on_older_targets(
         assert result.metrics["reason"].startswith("target predates")
 
 
+def test_streaming_2_1_cases_run_after_every_shared_case():
+    """Cases skipped on older targets must not change what the shared ones see."""
+    benchmark = StreamingBenchmarks(data_size_mb=0.05)
+    try:
+        benchmark.setup()
+        asyncio.run(benchmark.run_all())
+    finally:
+        benchmark.cleanup()
+
+    names = [result.name for result in benchmark.get_results()]
+    added_in_2_1 = {
+        "IterableReader read (64K in, 64K out)",
+        "IterableReader read (512K in, 256K out)",
+        "decompress() one-shot",
+        "to_thread(gzip.decompress) reference",
+        "compress() one-shot",
+        "to_thread(gzip.compress) reference",
+    }
+    assert set(names[-len(added_in_2_1) :]) == added_in_2_1
+
+
 def _gzip_open_write_calls(path):
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     for node in ast.walk(tree):

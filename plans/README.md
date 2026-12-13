@@ -9,8 +9,8 @@ The [2.1.0 plan](RELEASE_2_1_0_PLAN.md) (gates M01–M14) is the first feature
 release after 2.0: one-shot helpers, a reader for `AsyncIterable[bytes]`
 sources and documentation, all additive. The maintainer decided D1 to D8 on
 2026-11-16. 2.0.3 was published on 2026-11-26 and `main` is `2.1.0.dev0`.
-As of 2026-12-12, M01 to M06, M09 and M14 are done, and M07 and M08 moved
-to 2.2; M10 is next.
+As of 2026-12-13, M01 to M06, M09 to M11 and M14 are done, and M07 and M08
+moved to 2.2; M12 is next.
 
 - [2.0.2 benchmark table refresh](benchmarks/v2.0.2-table-refresh.md): the
   current `docs/performance.md` table and the baseline for gate M11, with
@@ -18,6 +18,9 @@ to 2.2; M10 is next.
 - [M06 binary iteration benchmark](benchmarks/v2.1.0-m06-binary-iteration.md):
   the `io,micro` comparison of `iter_batches()` and `iter_chunks()` against
   `main` and 2.0.2, with no regression (#202)
+- [M11 performance check](benchmarks/v2.1.0-m11-performance-check.md): the
+  2.1 candidate against 2.0.2 and 2.0.3, with the first figures for the
+  one-shot helpers and `IterableReader`
 
 ## Released: 2.0.0
 
