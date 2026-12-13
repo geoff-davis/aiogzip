@@ -4,18 +4,22 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.1.0rc1] - 2026-12-13
+
 ### Added
 
 - `aiogzip.compress()` and `aiogzip.decompress()`: one-shot coroutines for a
   payload already in memory, such as an HTTP body or a cache value. (#200)
-  - `decompress()` takes `max_decompressed_size` and stops inflating at the
-    limit, which `await asyncio.to_thread(gzip.decompress, data)` cannot do.
+  - `decompress()` takes `max_decompressed_size` and stops inflating one
+    byte past the limit, which `await asyncio.to_thread(gzip.decompress, data)` cannot do.
     It decodes all members and accepts trailing zero padding, as
     `gzip.decompress()` does.
   - `compress()` takes `compresslevel`, `mtime`, `original_filename`,
     `fast_compress` and `strict_size`, and returns one gzip member.
-  - Both accept `bytes`, `bytearray` or `memoryview`, offload large inputs
-    to the default executor and yield to the event loop between steps.
+  - Both accept `bytes`, `bytearray` or `memoryview`. `compress()` runs a
+    payload of 256 KiB or more in the default executor. `decompress()` runs
+    its first step there for an input of 1 MiB or more, and yields to other
+    tasks at intervals while it inflates.
 - `aiogzip.IterableReader`: wraps an `AsyncIterable[bytes]`, such as an
   HTTP response body or an object-store download, so that it can be passed
   as `fileobj`. Lines, text, `iter_batches()` and sized reads then work on
@@ -40,7 +44,6 @@ All notable changes to this project will be documented in this file.
   - Input that continues after that many members raises a plain `OSError`
     whose message starts with `gzip stream exceeded max_members`, before the
     next header is parsed. Trailing zero padding is not a member.
-
 - `AsyncGzipBinaryFile.iter_batches(hint)` and `iter_chunks(size)`. (#202)
   - `iter_batches()` is `readlines(hint)` in a loop, as on the text handle,
     with `hint` in bytes and the same 1 MiB default. Batched line iteration
@@ -1513,7 +1516,8 @@ resource after its owner had released it.
 - Normalize iteration errors from `AsyncGzipBinaryFile` to `TypeError`, matching the standard file API.
 - Declare project metadata dynamically via `aiogzip.__version__`, add explicit license info, and tidy packaging configuration.
 
-[Unreleased]: https://github.com/geoff-davis/aiogzip/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/geoff-davis/aiogzip/compare/v2.1.0rc1...HEAD
+[2.1.0rc1]: https://github.com/geoff-davis/aiogzip/compare/v2.0.3...v2.1.0rc1
 [2.0.0]: https://github.com/geoff-davis/aiogzip/compare/v2.0.0rc2...v2.0.0
 [2.0.0rc2]: https://github.com/geoff-davis/aiogzip/compare/v2.0.0rc1...v2.0.0rc2
 [2.0.0rc1]: https://github.com/geoff-davis/aiogzip/compare/v2.0.0b2...v2.0.0rc1

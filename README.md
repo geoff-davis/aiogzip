@@ -22,7 +22,7 @@ iteration remains faster with synchronous `gzip`. See
 pip install aiogzip
 ```
 
-aiogzip 2.0 requires Python 3.11 or newer. Python 3.8 through 3.10 users should
+aiogzip 2.x requires Python 3.11 or newer. Python 3.8 through 3.10 users should
 remain on the latest compatible 1.x release, which receives security fixes
 until 2027-04-30. See the
 [stability policy](https://geoff-davis.github.io/aiogzip/latest/stability/) for the
@@ -322,7 +322,7 @@ for benchmarks and tuning guidance.
 
 ## Development and contributing
 
-The 1.x line is the last to support Python 3.8 through 3.10. aiogzip 2.0
+The 1.x line is the last to support Python 3.8 through 3.10. aiogzip 2.x
 requires Python 3.11+. Older interpreters continue to resolve the latest
 compatible 1.x release from PyPI.
 

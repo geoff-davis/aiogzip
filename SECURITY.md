@@ -154,7 +154,10 @@ Without the limit:
   decompressed stream as one object, and hold it twice for a moment while
   joining it. With `max_decompressed_size` set they stop inflating one byte
   past the limit, so that is about twice the limit, plus under 1 MiB of
-  working buffers whatever the number of members.
+  working buffers whatever the number of members. That does not count the
+  input: `aiogzip.decompress()` first copies a `bytearray`, a `memoryview` or
+  a `bytes` subclass, so passing one also holds a copy the size of the
+  compressed input. Exact `bytes` is not copied.
 - `decompress_chunks()` and `GzipDecoder` inflate on demand and yield chunks
   no larger than `output_chunk_size` (default 256 KiB), so the decompressed
   data they hold at one time is small. That bounds the output buffer only.
