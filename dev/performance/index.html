@@ -1282,6 +1282,56 @@ no-output progress, or cumulative source input; larger codec calls are
 offloaded, trading a thread hop for event-loop responsiveness. Measure with
 source chunk sizes representative of the real producer rather than selecting
 solely from synthetic throughput.</p>
+<p>On the 2.1.0 candidate, these were the fastest times on 8 MiB of random data,
+with the stdlib engine first and zlib-ng second. Each case ran beside an
+event-loop ticker, so the thread-based comparisons share the GIL with a busy
+loop. Both measured on one x86-64 Linux machine with CPython 3.14.</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th style="text-align: right;">stdlib</th>
+<th style="text-align: right;">zlib-ng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>await aiogzip.decompress(data)</code></td>
+<td style="text-align: right;">2.11 ms</td>
+<td style="text-align: right;">1.00 ms</td>
+</tr>
+<tr>
+<td><code>await asyncio.to_thread(gzip.decompress, data)</code></td>
+<td style="text-align: right;">5.56 ms</td>
+<td style="text-align: right;">4.68 ms</td>
+</tr>
+<tr>
+<td><code>await aiogzip.compress(data)</code>, level 6</td>
+<td style="text-align: right;">120 ms</td>
+<td style="text-align: right;">119 ms</td>
+</tr>
+<tr>
+<td><code>await asyncio.to_thread(gzip.compress, data)</code>, level 6</td>
+<td style="text-align: right;">122 ms</td>
+<td style="text-align: right;">122 ms</td>
+</tr>
+<tr>
+<td><code>IterableReader</code> sized reads, 64 KiB items and reads</td>
+<td style="text-align: right;">3.03 ms</td>
+<td style="text-align: right;">2.00 ms</td>
+</tr>
+<tr>
+<td><code>decompress_chunks()</code>, same source and output sizes</td>
+<td style="text-align: right;">2.31 ms</td>
+<td style="text-align: right;">1.25 ms</td>
+</tr>
+</tbody>
+</table>
+<p><code>IterableReader</code> costs more than <code>decompress_chunks()</code> because it goes through
+the file handle's read path. Use it when you need <code>readline()</code>, text mode or
+sized reads; to pass decompressed chunks along, <code>decompress_chunks()</code> is the
+cheaper choice. The full results are in the
+<a href="https://github.com/geoff-davis/aiogzip/blob/main/plans/benchmarks/v2.1.0-m11-performance-check.md">M11 record</a>.</p>
 <p>The synchronous <code>GzipEncoder</code> and <code>GzipDecoder</code> never offload. Their direct
 8 MiB release measurements are informational because v1.11.0 had no public
 codec equivalent. <code>GzipEncoder</code> measured 120.77 ms beside a 118.56 ms
