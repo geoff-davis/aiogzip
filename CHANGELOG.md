@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.1.0rc1] - 2026-12-13
+
 ### Added
 
 - `aiogzip.compress()` and `aiogzip.decompress()`: one-shot coroutines for a
@@ -40,7 +42,6 @@ All notable changes to this project will be documented in this file.
   - Input that continues after that many members raises a plain `OSError`
     whose message starts with `gzip stream exceeded max_members`, before the
     next header is parsed. Trailing zero padding is not a member.
-
 - `AsyncGzipBinaryFile.iter_batches(hint)` and `iter_chunks(size)`. (#202)
   - `iter_batches()` is `readlines(hint)` in a loop, as on the text handle,
     with `hint` in bytes and the same 1 MiB default. Batched line iteration
@@ -1513,7 +1514,8 @@ resource after its owner had released it.
 - Normalize iteration errors from `AsyncGzipBinaryFile` to `TypeError`, matching the standard file API.
 - Declare project metadata dynamically via `aiogzip.__version__`, add explicit license info, and tidy packaging configuration.
 
-[Unreleased]: https://github.com/geoff-davis/aiogzip/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/geoff-davis/aiogzip/compare/v2.1.0rc1...HEAD
+[2.1.0rc1]: https://github.com/geoff-davis/aiogzip/compare/v2.0.3...v2.1.0rc1
 [2.0.0]: https://github.com/geoff-davis/aiogzip/compare/v2.0.0rc2...v2.0.0
 [2.0.0rc2]: https://github.com/geoff-davis/aiogzip/compare/v2.0.0rc1...v2.0.0rc2
 [2.0.0rc1]: https://github.com/geoff-davis/aiogzip/compare/v2.0.0b2...v2.0.0rc1
