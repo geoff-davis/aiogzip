@@ -933,11 +933,15 @@ diagnostics, not stable feature flags; do not branch on an exact string. The
 literal value of <code>aiogzip.__version__</code> likewise changes with each release,
 though it remains a public string synchronized with package metadata.</p>
 <h2 id="supported-release-lines">Supported release lines</h2>
-<p>The 2.0 line receives correctness and security fixes. The 1.x line, which
-still serves Python 3.8 through 3.10, receives security fixes only, until
-2027-04-30; after that date it receives no further releases. Python 3.10, the
-last of those interpreters, reached end of life on 2026-10-01. Fixes made in
-2.0 are not backported to 1.x unless they are security fixes. See the
+<p>Correctness and security fixes ship in patch releases of the newest 2.x minor
+release. Once a new minor release is published, earlier 2.x minors receive no
+further releases: minor releases are compatible, so upgrading within 2.x is the
+way to get a fix. For example, once 2.1.0 is out, fixes ship as 2.1.x and not
+as 2.0.x.</p>
+<p>The 1.x line, which still serves Python 3.8 through 3.10, receives security
+fixes only, until 2027-04-30; after that date it receives no further releases.
+Python 3.10, the last of those interpreters, reached end of life on 2026-10-01.
+Fixes made in 2.x are not backported to 1.x unless they are security fixes. See the
 <a href="https://github.com/geoff-davis/aiogzip/security/policy">security policy</a> for
 how to report a vulnerability.</p>
 <h2 id="examples-and-reporting">Examples and reporting</h2>
