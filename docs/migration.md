@@ -162,6 +162,7 @@ for 2.0 runs unchanged. The additions replace workarounds that 2.0 needed:
 | Compress or decompress `bytes` in memory | `asyncio.to_thread(gzip.decompress, data)`, with no output limit | [`await aiogzip.decompress(data, max_decompressed_size=...)`](api.md#in-memory-compression-and-decompression) and `await aiogzip.compress(data)` |
 | Read lines or text from an `AsyncIterable[bytes]`, such as an HTTP body | Write your own file-like adapter | [`aiogzip.IterableReader(source)`](api.md#reading-from-an-async-iterable), passed as `fileobj` |
 | Bound the number of gzip members in untrusted input | Cap the compressed input size | [`max_members`](api.md#max_members) on every entry point that decompresses |
+| Read a binary handle in batches of lines or fixed-size chunks | A loop over `readlines(hint)` or `read(size)` | [`iter_batches(hint)` and `iter_chunks(size)`](api.md#binary-iteration) on the binary handle |
 
 `aiogzip.codec.compress()` and `aiogzip.codec.decompress()` are synchronous
 twins of the one-shot helpers for code outside an event loop.
