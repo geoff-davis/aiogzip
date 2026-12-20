@@ -1,12 +1,13 @@
 # aiogzip 2.1.0 plan
 
-> **Status:** active from 2026-11-16, when the maintainer decided D1 to D8
-> (§2). Drafted on 2026-11-14. 2.0.3 was published on 2026-11-26 and `main`
-> moved to `2.1.0.dev0` the same day, which meets M01's release condition.
-> As of 2026-12-20, M01 to M06, M09 to M12 and M14 are done. M07 and M08
-> moved to 2.2 by the maintainer's decision of 2026-12-09. 2.1.0rc1 was
-> published on 2026-12-13 and its feedback window closed on 2026-12-20 with
-> no reports. Next is M13.
+> **Status:** complete. 2.1.0 was published on 2026-12-20 and `main` moved
+> to `2.2.0.dev0`. Every gate is done except M07 and M08, which moved to 2.2
+> by the maintainer's decision of 2026-12-09. 2.1.0rc1 was published on
+> 2026-12-13 and its feedback window closed on 2026-12-20 with no reports.
+> The plan was drafted on 2026-11-14 and active from 2026-11-16, when the
+> maintainer decided D1 to D8 (§2). 2.0.3 was published on 2026-11-26 and
+> `main` moved to `2.1.0.dev0` the same day, which met M01's release
+> condition.
 >
 > **Theme:** gzip from anywhere, not just files. 2.1.0 is the first feature
 > release after 2.0. It adds public names and changes none.
@@ -123,7 +124,7 @@ fixes ship as 2.1.x and there are no further 2.0.x releases.
 - [x] M10
 - [x] M11
 - [x] M12
-- [ ] M13
+- [x] M13
 - [x] M14
 
 Where each gate closed:
@@ -154,6 +155,11 @@ Where each gate closed:
   TestPyPI publisher. The one-week window closed on 2026-12-20 with no
   issues, pull requests or release comments, so there were no reports to
   dispose of.
+- M13: #269 prepared 2.1.0, with no package changes since rc1. The signed
+  tag `v2.1.0` on the merge commit `85c49ba` published it on 2026-12-20;
+  the PyPI hashes match `releases/v2.1.0.sha256`, the GitHub release is
+  marked Latest, and the docs deploy a `2.1` version that `latest` follows.
+  `main` then moved to `2.2.0.dev0`.
 - M14: #248, with `__slots__` on the codec (#256) recovering the per-member
   cost it measured.
 - M07 and M08: moved to 2.2 (§2, D1).
