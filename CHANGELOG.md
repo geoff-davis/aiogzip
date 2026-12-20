@@ -4,6 +4,41 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-20
+
+This entry summarizes the changes from 2.0.3 for users who skipped the
+release candidate; the `2.1.0rc1` entry below has the details. 2.1 only adds
+names and parameters, so code written for 2.0 runs unchanged. The
+[migration guide](docs/migration.md#new-in-21) maps each 2.0 workaround to
+its 2.1 replacement.
+
+### Changed since 2.1.0rc1
+
+- No library code or packaged documentation has changed since `2.1.0rc1`.
+
+### Added
+
+- `aiogzip.compress()` and `aiogzip.decompress()`, one-shot coroutines for a
+  payload already in memory; `decompress()` takes `max_decompressed_size`.
+  `aiogzip.codec.compress()` and `aiogzip.codec.decompress()` are their
+  synchronous twins.
+- `aiogzip.IterableReader`, which lets an `AsyncIterable[bytes]` such as an
+  HTTP response body be passed as `fileobj`.
+- `max_members`, a limit on the number of gzip members for untrusted input,
+  on every entry point that decompresses.
+- `AsyncGzipBinaryFile.iter_batches(hint)` and `iter_chunks(size)`.
+
+### Changed
+
+- `GzipEncoder` and `GzipDecoder` use `__slots__`: setting an undefined
+  attribute on an instance raises `AttributeError`, and a codec pickled by an
+  earlier version cannot be unpickled.
+
+### Supported releases
+
+- From 2.1.0, fixes ship as 2.1.x patch releases. There will be no further
+  2.0.x releases; upgrading within 2.x is how to get a fix.
+
 ## [2.1.0rc1] - 2026-12-13
 
 ### Added
@@ -1516,7 +1551,8 @@ resource after its owner had released it.
 - Normalize iteration errors from `AsyncGzipBinaryFile` to `TypeError`, matching the standard file API.
 - Declare project metadata dynamically via `aiogzip.__version__`, add explicit license info, and tidy packaging configuration.
 
-[Unreleased]: https://github.com/geoff-davis/aiogzip/compare/v2.1.0rc1...HEAD
+[Unreleased]: https://github.com/geoff-davis/aiogzip/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/geoff-davis/aiogzip/compare/v2.1.0rc1...v2.1.0
 [2.1.0rc1]: https://github.com/geoff-davis/aiogzip/compare/v2.0.3...v2.1.0rc1
 [2.0.0]: https://github.com/geoff-davis/aiogzip/compare/v2.0.0rc2...v2.0.0
 [2.0.0rc2]: https://github.com/geoff-davis/aiogzip/compare/v2.0.0rc1...v2.0.0rc2
