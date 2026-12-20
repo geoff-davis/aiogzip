@@ -3,8 +3,10 @@
 > **Status:** active from 2026-11-16, when the maintainer decided D1 to D8
 > (§2). Drafted on 2026-11-14. 2.0.3 was published on 2026-11-26 and `main`
 > moved to `2.1.0.dev0` the same day, which meets M01's release condition.
-> As of 2026-12-13, M01 to M06, M09 to M11 and M14 are done. M07 and M08
-> moved to 2.2 by the maintainer's decision of 2026-12-09. Next is M12.
+> As of 2026-12-20, M01 to M06, M09 to M12 and M14 are done. M07 and M08
+> moved to 2.2 by the maintainer's decision of 2026-12-09. 2.1.0rc1 was
+> published on 2026-12-13 and its feedback window closed on 2026-12-20 with
+> no reports. Next is M13.
 >
 > **Theme:** gzip from anywhere, not just files. 2.1.0 is the first feature
 > release after 2.0. It adds public names and changes none.
@@ -120,7 +122,7 @@ fixes ship as 2.1.x and there are no further 2.0.x releases.
 - [x] M09
 - [x] M10
 - [x] M11
-- [ ] M12
+- [x] M12
 - [ ] M13
 - [x] M14
 
@@ -142,6 +144,16 @@ Where each gate closed:
 - M11: [the M11 record](benchmarks/v2.1.0-m11-performance-check.md), with the
   benchmarks from #264. No regression. The two zlib-ng streaming gaps over
   5% came from the benchmark's run order, which a targeted test confirmed.
+- M12: #267, which prepared 2.1.0rc1. Codex's cross review of the candidate
+  found four documentation corrections in round 1, fixed in that PR, and was
+  clean in round 2 at `08debc1`, with all required hosted checks green there.
+  The maintainer approved `08debc1` on 2026-12-13. 2.1.0rc1 was published
+  from the merge commit `bc3fed2`, whose tree is identical, on 2026-12-13;
+  the PyPI hashes match `releases/v2.1.0rc1.sha256`. The TestPyPI rehearsal
+  was skipped by the maintainer's decision, as the repository has no
+  TestPyPI publisher. The one-week window closed on 2026-12-20 with no
+  issues, pull requests or release comments, so there were no reports to
+  dispose of.
 - M14: #248, with `__slots__` on the codec (#256) recovering the per-member
   cost it measured.
 - M07 and M08: moved to 2.2 (§2, D1).
