@@ -2,54 +2,54 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://geoff-davis.github.io/aiogzip/2.1/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-20</lastmod>
     </url>
     <url>
          <loc>https://geoff-davis.github.io/aiogzip/2.1/adr-isal/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-20</lastmod>
     </url>
     <url>
          <loc>https://geoff-davis.github.io/aiogzip/2.1/adr-sans-io-codec/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-20</lastmod>
     </url>
     <url>
          <loc>https://geoff-davis.github.io/aiogzip/2.1/api/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-20</lastmod>
     </url>
     <url>
          <loc>https://geoff-davis.github.io/aiogzip/2.1/codec/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-20</lastmod>
     </url>
     <url>
          <loc>https://geoff-davis.github.io/aiogzip/2.1/contributing/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-20</lastmod>
     </url>
     <url>
          <loc>https://geoff-davis.github.io/aiogzip/2.1/errors/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-20</lastmod>
     </url>
     <url>
          <loc>https://geoff-davis.github.io/aiogzip/2.1/examples/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-20</lastmod>
     </url>
     <url>
          <loc>https://geoff-davis.github.io/aiogzip/2.1/migration/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-20</lastmod>
     </url>
     <url>
          <loc>https://geoff-davis.github.io/aiogzip/2.1/performance/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-20</lastmod>
     </url>
     <url>
          <loc>https://geoff-davis.github.io/aiogzip/2.1/recipes/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-20</lastmod>
     </url>
     <url>
          <loc>https://geoff-davis.github.io/aiogzip/2.1/stability/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-20</lastmod>
     </url>
     <url>
          <loc>https://geoff-davis.github.io/aiogzip/2.1/streaming/</loc>
-         <lastmod>2026-12-16</lastmod>
+         <lastmod>2026-12-20</lastmod>
     </url>
 </urlset>
