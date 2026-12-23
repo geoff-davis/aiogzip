@@ -1,7 +1,8 @@
 # Repository guide
 
 **aiogzip** is an asyncio gzip file library with a synchronous sans-I/O codec (`GzipEncoder`, `GzipDecoder`).
-The 2.0 line requires Python 3.11 or newer; fixes for older interpreters belong on the `1.x` maintenance branch.
+The 2.x line requires Python 3.11 or newer. The `1.x` maintenance branch serves older interpreters and takes
+security fixes only; `docs/stability.md` has the support policy.
 
 `CLAUDE.md` imports this file; edit here only. It holds what an agent would get wrong without being told. What
 shipped is in `CHANGELOG.md`, the current version is `__version__` in `src/aiogzip/__init__.py`, the stability
@@ -62,7 +63,8 @@ offline. For an intentionally behind push: `SKIP=check-branch-fresh git push`.
 - Before creating a commit, run `uv run prek run --all-files` and fix any issues it reports.
 - Do not create a commit while `prek` is failing unless the user explicitly asks for it.
 - Treat `ruff format --check` failures as blocking, even if `ruff check` and tests pass.
-- Never commit to `main`; open a pull request. `gh pr merge <n> --auto --merge` lands it when checks pass.
+- Never commit to `main`; open a pull request. Merge only when the maintainer asks for that PR; passing checks are
+  not a request. `gh pr merge <n> --auto --merge` then lands it when checks pass.
 - Subject: `Fix:`, `Add:` or `Update:` and a short description; then a body saying what changed and why, and
   `Fixes: #123` where it applies.
 - Code may use Python 3.11 syntax. Avoid broad syntax-only modernization of untouched modules; keep changes
@@ -259,7 +261,8 @@ classifiers. `tests/test_version_sync.py` fails until they agree.
 
 `main` has branch protection requiring every CI job (lint, all build matrix
 legs, fast-engine — not coverage-comment), and repo auto-merge is enabled:
-`gh pr merge <n> --auto --merge` lands a PR when checks pass. **Gotcha:**
+once the maintainer asks for a merge, `gh pr merge <n> --auto --merge` lands
+the PR when checks pass. **Gotcha:**
 the required checks are matched by job name, so changing the matrix (adding
 a Python version, renaming a job, swapping an OS) requires updating the
 branch-protection contexts too, or merges block forever waiting on a
