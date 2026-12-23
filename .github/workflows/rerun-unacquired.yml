@@ -2,7 +2,8 @@ name: Rerun unacquired jobs
 
 # GitHub sometimes gives up on a hosted macOS runner after 15 minutes and
 # cancels the job before it starts, which fails a required check (#239). This
-# reruns such a run. It never reruns a run in which any job really failed.
+# reruns such a run, up to four times. It never reruns a run in which any job
+# really failed.
 on:
   workflow_run:
     workflows: ["Python CI"]
@@ -15,7 +16,7 @@ jobs:
     # A run superseded by a newer push concludes "cancelled", not "failure".
     if: >-
       github.event.workflow_run.conclusion == 'failure' &&
-      github.event.workflow_run.run_attempt < 3
+      github.event.workflow_run.run_attempt < 5
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
