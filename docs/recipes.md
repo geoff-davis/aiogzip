@@ -584,4 +584,15 @@ $ python -m aiogzip inspect --json data.gz
 - `inspect` also lists each member's offset, sizes, `mtime`, original
   filename, comment and CRC.
 - `--json` prints one JSON object for scripts.
-- The exit status is `0` for a valid file and non-zero otherwise.
+- `--max-decompressed-size BYTES` and `--max-members COUNT` stop the scan when
+  the file goes past either limit. Neither is limited by default, so set both
+  for a file you do not trust:
+
+  ```console
+  python -m aiogzip verify --max-decompressed-size 100000000 --max-members 1000 upload.gz
+  ```
+
+- The exit status is `0` for a valid file, `1` for an invalid or unreadable
+  one, `2` for a usage or other error, and `3` when a limit was passed, which
+  does not mean the file is invalid. If the reader of a pipe closes it early,
+  as `| head -1` can, the status is `141`.

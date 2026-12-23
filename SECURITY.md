@@ -65,8 +65,8 @@ This section lists what each entry point does and does not limit.
 
 Every entry point that decompresses takes `max_decompressed_size`, and it
 defaults to `None` (no limit) in all of them. From 2.1.0 each of them also
-takes `max_members`, with the same default; the command line has no option
-for either.
+takes `max_members`, with the same default. From 2.2.0 the command line has an
+option for each.
 
 | Entry point | `max_decompressed_size` | Other limits |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ for either.
 | `aiogzip.GzipDecoder` | `None` | `collect_member_info`, default `False` |
 | `aiogzip.inspect()` | `None` | None; always keeps a record for each member |
 | `aiogzip.verify()` | `None` | None |
-| `python -m aiogzip inspect` and `verify` | No option; always unlimited | None |
+| `python -m aiogzip inspect` and `verify` | `--max-decompressed-size`, no limit by default (2.2.0) | `inspect` always keeps a record for each member |
 
 An `aiogzip.IterableReader` is not an entry point of its own: it is read
 through `open()` as a `fileobj`, so the `open()` row applies, including
@@ -253,11 +253,17 @@ signature or a keyed digest when you need to know where the data came from.
 
 ### Command line
 
-`python -m aiogzip inspect FILE` and `python -m aiogzip verify FILE` have no
-size-limit or member-limit option and always run without one. For an
-untrusted file, call `aiogzip.verify()` or `aiogzip.inspect()` from Python
-with `max_decompressed_size` and `max_members`, or run the command under an
-operating-system resource limit.
+`python -m aiogzip inspect` and `python -m aiogzip verify` run without limits
+unless you set them. For an untrusted file, set both:
+
+```console
+python -m aiogzip verify --max-decompressed-size 100000000 --max-members 1000 FILE
+```
+
+The command exits with status 3 when a limit is passed and 1 when the file is
+invalid. Before 2.2.0 the command had neither option; call `aiogzip.verify()` or
+`aiogzip.inspect()` from Python with `max_decompressed_size` and `max_members`,
+or run the command under an operating-system resource limit.
 
 ### Timeouts
 
