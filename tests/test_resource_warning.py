@@ -208,6 +208,7 @@ async def test_a_context_exit_that_could_not_close_warns():
         await asyncio.gather(reader, return_exceptions=True)
         assert not f.closed
         del f, reader
+        await asyncio.sleep(0)  # the loop drops its references to the task
         assert len(_collected(caught)) == 1
 
 

@@ -139,6 +139,55 @@ class TestInspectCommand:
         assert capsys.readouterr().out.endswith("name=-\n")
 
 
+@pytest.mark.parametrize("command", ["inspect", "verify"])
+class TestLimits:
+    @pytest.fixture
+    def two_members(self, tmp_path):
+        path = tmp_path / "two.gz"
+        path.write_bytes(gzip.compress(b"x" * 100) + gzip.compress(b"y" * 100))
+        return path
+
+    def test_limits_at_the_exact_size_pass(self, command, two_members, capsys):
+        limits = ["--max-decompressed-size", "200", "--max-members", "2"]
+        assert main([command, *limits, str(two_members)]) == 0
+
+    @pytest.mark.parametrize(
+        ("limit", "message"),
+        [
+            (("--max-decompressed-size", "199"), "exceeded max_decompressed_size"),
+            (("--max-members", "1"), "exceeded max_members"),
+        ],
+    )
+    def test_passed_limit_exits_three(
+        self, command, limit, message, two_members, capsys
+    ):
+        assert main([command, *limit, str(two_members)]) == 3
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert captured.err.startswith("FAILED: ")
+        assert message in captured.err
+        assert len(captured.err.splitlines()) == 1
+
+        assert main([command, "--json", *limit, str(two_members)]) == 3
+        report = json.loads(capsys.readouterr().out)
+        assert report["ok"] is False
+        assert message in report["error"]
+
+    def test_corruption_within_the_limits_exits_one(self, command, corrupt_gz, capsys):
+        limits = ["--max-decompressed-size", "1000000", "--max-members", "10"]
+        assert main([command, *limits, str(corrupt_gz)]) == 1
+
+    @pytest.mark.parametrize("option", ["--max-decompressed-size", "--max-members"])
+    @pytest.mark.parametrize("value", ["0", "-1", "1.5", "many"])
+    def test_bad_limit_is_a_usage_error(
+        self, command, option, value, two_members, capsys
+    ):
+        with pytest.raises(SystemExit) as excinfo:
+            main([command, f"{option}={value}", str(two_members)])
+        assert excinfo.value.code == 2
+        assert "must be a positive integer" in capsys.readouterr().err
+
+
 class TestUsage:
     def test_no_command_is_usage_error(self, capsys):
         with pytest.raises(SystemExit) as excinfo:

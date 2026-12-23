@@ -6,6 +6,9 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- `--max-decompressed-size` and `--max-members` for `python -m aiogzip inspect`
+  and `verify`. The command exits with status 3 when the file passes a limit;
+  status 1 still means an invalid or unreadable file.
 - `await aiogzip.open(...)` opens the file and returns the handle, and `async
   with await aiogzip.open(...)` works. Both handle classes also have
   `aclose()`, an alias of `close()` for `contextlib.aclosing()`, and a
