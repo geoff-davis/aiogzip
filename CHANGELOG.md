@@ -23,6 +23,13 @@ All notable changes to this project will be documented in this file.
 - The `repr()` of a handle shows the normalized mode: a file opened with `"r"`
   shows `mode='rb'`.
 
+### Fixed
+
+- Reading a file handle over a `fileobj` whose `read()` never suspends, or
+  replaying the rewind cache, now yields to the event loop about once per MiB,
+  so other tasks make progress and the read can be cancelled or timed out. A
+  cancellation there loses no data, and the reader stays usable.
+
 ## [2.1.0] - 2026-12-20
 
 This entry summarizes the changes from 2.0.3 for users who skipped the

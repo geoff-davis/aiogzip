@@ -68,6 +68,11 @@ large codec steps run in an executor. Your own consumer code runs between
 checkpoints, so slow synchronous work in an `async for` body still delays
 other tasks.
 
+File handles follow the same rule since 2.2. A read from a `fileobj` that is
+always ready, or a replay of cached input after a rewind, yields about once per
+MiB before it takes more input. Cancelling or timing out the read there loses
+no data, and the handle stays usable.
+
 ## Integrity validation
 
 > **Warning — exhaust the iterator to establish integrity.** Decompression
