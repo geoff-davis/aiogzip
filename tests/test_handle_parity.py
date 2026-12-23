@@ -158,6 +158,64 @@ class TestAclose:
             assert not f.closed
 
 
+class _Forwarding:
+    """An iterator that forwards every other attribute to a handle."""
+
+    def __init__(self, handle):
+        self._handle = handle
+
+    def __getattr__(self, name):
+        return getattr(self._handle, name)
+
+    def __aiter__(self):
+        return self
+
+    async def __anext__(self):
+        return await anext(self._handle)
+
+
+class _OwnCleanup(aiogzip.AsyncGzipBinaryFile):
+    cleaned = 0
+
+    async def aclose(self):
+        self.cleaned += 1
+        await super().aclose()
+
+
+async def _consume(consumer, source):
+    if consumer == "IterableReader":
+        reader = aiogzip.IterableReader(source)
+        await reader.read()
+        await reader.close()
+    else:
+        async for _ in getattr(aiogzip, consumer)(source):
+            pass
+
+
+@pytest.mark.parametrize(
+    "consumer", ["compress_chunks", "decompress_chunks", "IterableReader"]
+)
+class TestSourceOwnership:
+    @pytest.fixture
+    def nested(self, tmp_path):
+        path = tmp_path / "nested.gz"
+        path.write_bytes(gzip.compress(gzip.compress(PAYLOAD)))
+        return path
+
+    async def test_wrapper_forwarding_to_a_handle_leaves_it_open(
+        self, nested, consumer
+    ):
+        async with aiogzip.open(nested, "rb") as f:
+            await _consume(consumer, _Forwarding(f))
+            assert not f.closed
+
+    async def test_subclass_cleanup_is_still_called(self, nested, consumer):
+        f = await _OwnCleanup(nested, "rb")
+        await _consume(consumer, f)
+        assert f.cleaned == 1
+        assert f.closed
+
+
 class TestMode:
     @pytest.mark.parametrize(
         ("given", "expected"),

@@ -17,6 +17,7 @@ from typing import (
     List,
     NoReturn,
     Optional,
+    Self,
     Union,
     cast,
 )
@@ -41,6 +42,7 @@ from ._common import (
     WithAsyncReadWrite,
     WithAsyncWrite,
     _check_can_open,
+    _closes_handle,
     _explain_sync_result,
     _Filename,
     _format_file_repr,
@@ -305,9 +307,6 @@ class AsyncGzipBinaryFile:
             ``TypeError`` if it is not an ``int`` or ``None`` and
             ``ValueError`` if it is below 1.
     """
-
-    # Read by _source_aclose(): iterating a handle does not own the file.
-    _is_aiogzip_handle = True
 
     __slots__ = (
         "_filename",
@@ -600,12 +599,13 @@ class AsyncGzipBinaryFile:
         finally:
             self._opening = False
 
-    def __await__(self) -> Generator[Any, None, "AsyncGzipBinaryFile"]:
+    def __await__(self) -> Generator[Any, None, Self]:
         """Open the file and return it: ``f = await aiogzip.open(path)``.
 
         Equivalent to ``await f.open()``, including the errors it raises.
         """
-        return self.open().__await__()
+        yield from self.open().__await__()
+        return self
 
     async def __aenter__(self) -> "AsyncGzipBinaryFile":
         """Enter the async context manager, opening the file if needed.
@@ -2430,6 +2430,7 @@ class AsyncGzipBinaryFile:
                 )
             await self._close_locked()
 
+    @_closes_handle
     async def aclose(self) -> None:
         """Alias of :meth:`close`, so ``contextlib.aclosing()`` works."""
         await self.close()

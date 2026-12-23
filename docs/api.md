@@ -136,7 +136,7 @@ binary mode, `open()` and `AsyncGzipFile` raise `ValueError` for an
 
 From 2.2.0 a handle's read-only `mode` attribute gives the mode in a normalized
 form: the operation, then `b` or `t`, then `+` if it was given. A file opened
-with `"r"` or `"br"` reports `"rb"`. (`gzip.GzipFile.mode` is an integer.)
+with `"r"` or `"br"` reports `"rb"`.
 
 ### `chunk_size`
 
@@ -598,7 +598,8 @@ and never reads ahead.
 - **Closing.** With `closefd=True` the gzip handle closes the reader when it
   closes, and the reader calls the iterator's `aclose()`, so an async
   generator's cleanup runs even when you stop early. With the default,
-  the reader is left open and you close it with `await reader.aclose()`.
+  the reader is left open and you close it with `await reader.aclose()`. An
+  aiogzip file handle used as the source is left open.
 - **Seeking.** The reader cannot seek. `seek()` backwards and `rewind()`
   replay compressed input from the handle's rewind cache, which
   [`max_rewind_cache_size`](#max_rewind_cache_size) bounds.

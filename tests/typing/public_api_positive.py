@@ -2,7 +2,7 @@
 
 import contextlib
 import os
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Awaitable, Iterator
 from pathlib import Path, PurePosixPath
 from typing import Union, assert_type
 
@@ -93,6 +93,23 @@ async def whole_file_contract() -> None:
     assert_type(await aiogzip.write(path, memoryview(b"payload")), None)
     assert_type(await aiogzip.inspect(path), aiogzip.GzipInfo)
     assert_type(await aiogzip.verify(path), aiogzip.VerificationResult)
+
+
+class BinarySubclass(aiogzip.AsyncGzipBinaryFile):
+    pass
+
+
+class TextSubclass(aiogzip.AsyncGzipTextFile):
+    pass
+
+
+async def awaiting_keeps_the_subclass() -> None:
+    pending_binary: Awaitable[BinarySubclass] = BinarySubclass(path)
+    assert_type(await pending_binary, BinarySubclass)
+    assert_type(await BinarySubclass(path), BinarySubclass)
+    pending_text: Awaitable[TextSubclass] = TextSubclass(path)
+    assert_type(await pending_text, TextSubclass)
+    assert_type(await TextSubclass(path), TextSubclass)
 
 
 async def handle_parity_contract() -> None:
