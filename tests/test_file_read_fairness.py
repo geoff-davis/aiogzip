@@ -153,6 +153,27 @@ async def test_a_cancelled_absolute_text_seek_needs_a_rewind(cookie):
         assert await f.read() == TEXT.decode()[5_000_000:]
 
 
+async def test_compressed_input_counts_after_a_larger_decoded_total():
+    """Zero padding is input without output, after 8 MiB of output."""
+    source = Ready(gzip.compress(bytes(8 * 1024 * 1024)) + bytes(6 * 1024 * 1024))
+    async with aiogzip.open(None, "rb", fileobj=source, chunk_size=CHUNK) as f:
+        assert len(await f.read(8 * 1024 * 1024)) == 8 * 1024 * 1024
+        assert await _turns_during(f.read()) >= 4
+
+
+@pytest.mark.parametrize("seekable", [True, False])
+async def test_the_count_survives_a_rewind(seekable):
+    source = Ready(gzip.compress(bytes(512 * 1024)), seekable=seekable)
+
+    async def loop(f):
+        for _ in range(12):
+            await f.read()
+            await f.seek(0)
+
+    async with aiogzip.open(None, "rb", fileobj=source) as f:
+        assert await _turns_during(loop(f)) >= 3
+
+
 async def test_many_tiny_chunks_yield_by_count():
     source = Ready(NOISE_GZ)
     async with aiogzip.open(None, "rb", fileobj=source, chunk_size=1) as f:

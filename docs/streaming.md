@@ -74,8 +74,11 @@ MiB before it takes more input. Cancelling or timing out the read there loses
 no data, and the handle stays usable. Two cases still need `seek(0)` before you
 can read again, as they do for any other source: a cancellation while one very
 compressible chunk is being decoded, and one during a text `seek()` to a
-position other than the start or end. Data that is already decoded, such as
-lines waiting in the buffer, is consumed without yielding.
+position other than the start or end. A source that
+can no longer be rewound has to be reopened instead.
+
+Data that is already decoded, such as lines waiting in the buffer, is consumed
+without yielding.
 
 ## Integrity validation
 

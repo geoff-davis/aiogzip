@@ -318,7 +318,8 @@ class AsyncGzipBinaryFile:
         "_mode",
         "_leak_owner",
         "_leak_label",
-        "_inline_read_mark",
+        "_inline_read_in_mark",
+        "_inline_read_out_mark",
         "_inline_read_chunks",
         "_mode_op",
         "_mode_plus",
@@ -435,7 +436,8 @@ class AsyncGzipBinaryFile:
         self._leak_label = ""
         # Where the decoder's totals stood when a read last yielded for
         # fairness, and the chunks taken since from a source that may not yield.
-        self._inline_read_mark = 0
+        self._inline_read_in_mark = 0
+        self._inline_read_out_mark = 0
         self._inline_read_chunks = 0
         # The normalized form, whatever order or defaults the caller used.
         self._mode = f"{mode_op}b{'+' if plus else ''}"
@@ -2171,6 +2173,9 @@ class AsyncGzipBinaryFile:
         if self._underlying_seekable:
             self._pending_compressed_chunk = None
         if self._decoder is not None:
+            # The new decoder counts from zero; keep what was not yielded for.
+            self._inline_read_in_mark -= self._decoder._compressed_size
+            self._inline_read_out_mark -= self._decoder._uncompressed_size
             self._decoder.discard()
         self._decoder = GzipDecoder(
             output_chunk_size=max(self._chunk_size, self.DEFAULT_CHUNK_SIZE),
@@ -2178,7 +2183,6 @@ class AsyncGzipBinaryFile:
             max_members=self._max_members,
         )
         self._decoder_header_generation = 0
-        self._inline_read_mark = 0
         self._reset_read_health()
         del self._buffer[:]
         self._buffer_offset = 0
@@ -2256,12 +2260,14 @@ class AsyncGzipBinaryFile:
         usable. A context exit can abort the call while it is suspended.
         """
         decoder = cast(GzipDecoder, self._decoder)
-        total = max(decoder._compressed_size, decoder._uncompressed_size)
+        taken, decoded = decoder._compressed_size, decoder._uncompressed_size
         if (
-            total - self._inline_read_mark >= _INLINE_READ_BYTES_CHECKPOINT
+            decoded - self._inline_read_out_mark >= _INLINE_READ_BYTES_CHECKPOINT
+            or taken - self._inline_read_in_mark >= _INLINE_READ_BYTES_CHECKPOINT
             or self._inline_read_chunks >= _INLINE_READ_CHUNKS_CHECKPOINT
         ):
-            self._inline_read_mark = total
+            self._inline_read_in_mark = taken
+            self._inline_read_out_mark = decoded
             self._inline_read_chunks = 0
             await _cooperative_checkpoint()
             self._check_read_call_not_aborted()
