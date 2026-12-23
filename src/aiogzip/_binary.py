@@ -314,6 +314,7 @@ class AsyncGzipBinaryFile:
         "_filename",
         "_mode",
         "_text_owner",
+        "_leak_label",
         "_mode_op",
         "_mode_plus",
         "_writing_mode",
@@ -426,6 +427,8 @@ class AsyncGzipBinaryFile:
         # (class name, mode) of the text handle that owns this one, for the
         # warning in __del__.
         self._text_owner: Optional[Tuple[str, str]] = None
+        # What __del__ calls the file; built when the file opens.
+        self._leak_label = ""
         # The normalized form, whatever order or defaults the caller used.
         self._mode = f"{mode_op}b{'+' if plus else ''}"
         self._mode_op = mode_op
@@ -582,8 +585,10 @@ class AsyncGzipBinaryFile:
                 self._underlying_seekable = await _initial_seekable(resource)
                 self._cache_rewindable_reads = not self._underlying_seekable
 
+            leak_label = self._describe_for_leak()
             # Publication has no suspension: only fully initialized resources
             # become reachable through the live handle.
+            self._leak_label = leak_label
             self._file = resource
             self._owns_file = owns_file
             self._encoder = encoder
@@ -663,6 +668,21 @@ class AsyncGzipBinaryFile:
     def __repr__(self) -> str:
         return _format_file_repr(self)
 
+    def _describe_for_leak(self) -> str:
+        """Return ``name='...'``, or the type of a ``fileobj``, for ``__del__``.
+
+        A caller's path or file object may run any code for its ``repr()`` or
+        ``name``. The path is read here, while the file is being opened, and
+        the file object is not asked at all.
+        """
+        filename = self._filename
+        if filename is None:
+            return f"fileobj=<{type(self._external_file).__name__}>"
+        try:
+            return f"name={os.fspath(filename)!r}"
+        except Exception:
+            return f"name=<{type(filename).__name__}>"
+
     def __del__(self, _warn: Callable[..., None] = warnings.warn) -> None:
         """Warn about a handle that was opened and dropped without ``close()``.
 
@@ -674,7 +694,7 @@ class AsyncGzipBinaryFile:
         if getattr(self, "_file", None) is None or self._is_closed:
             return
         owner = self._text_owner or (type(self).__name__, self._mode)
-        message = f"unclosed {owner[0]} name={self.name!r} mode={owner[1]!r}"
+        message = f"unclosed {owner[0]} {self._leak_label} mode={owner[1]!r}"
         if self._writing_mode:
             message += (
                 "; the gzip member was never finalized and the output is incomplete"

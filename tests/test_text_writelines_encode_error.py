@@ -74,7 +74,6 @@ async def test_error_handler_that_never_raises_is_unaffected(tmp_path):
     assert gzip.decompress(path.read_bytes()) == b"a\n?\nb\n"
 
 
-@pytest.mark.usefixtures("abandons_handles")
 async def test_sink_failure_is_not_retried_line_by_line():
     """A sink's own ``UnicodeEncodeError`` is not an encode failure."""
 
@@ -102,3 +101,4 @@ async def test_sink_failure_is_not_retried_line_by_line():
         await f.writelines(lines)
     assert caught.value.reason == "from the sink"
     assert sink.failing_writes == 1
+    await f.close()

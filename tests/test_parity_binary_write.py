@@ -21,9 +21,6 @@ from _codec_patching import patch_codec_method
 
 from aiogzip import AsyncGzipBinaryFile, ConcurrentOperationError, GzipEncoder
 
-# Many scenarios leave a writer torn, which close() cannot finish.
-pytestmark = pytest.mark.usefixtures("abandons_handles")
-
 
 async def _inline(f, data):
     return await f.write(data)
@@ -115,7 +112,9 @@ async def _run(adapter, data, sink_mode="ok", engine=None):
         result = ("ok", await ADAPTERS[adapter](f, data))
     except BaseException as error:
         result = ("error", type(error), str(error))
-    return result, _state(f, sink, header)
+    state = _state(f, sink, header)
+    await f.close()
+    return result, state
 
 
 class _FailingEngine:
@@ -176,6 +175,7 @@ async def test_empty_write_drives_exactly_one_feed_operation(adapter, monkeypatc
     assert await ADAPTERS[adapter](f, b"") == 0
     assert calls == [b""]
     assert encoder._active_token is None
+    await f.close()
 
 
 @pytest.mark.parametrize("adapter", ADAPTERS)
@@ -220,6 +220,8 @@ async def test_position_is_published_only_after_sink_success(adapter):
     sink.gate.set()
     assert await task == len(PAYLOAD)
     assert f._position == len(PAYLOAD)
+    await f.close()
+    assert gzip.decompress(bytes(sink.data)) == PAYLOAD
 
 
 async def _cancelled_outcome(adapter, cancels):
@@ -230,7 +232,9 @@ async def _cancelled_outcome(adapter, cancels):
     sink.gate.set()
     with pytest.raises(asyncio.CancelledError):
         await task
-    return _state(f, sink, header)
+    state = _state(f, sink, header)
+    await f.close()
+    return state
 
 
 @pytest.mark.parametrize("cancels", [1, 2])
@@ -254,7 +258,9 @@ async def _overlap_outcome(adapter):
         await f.close()
     sink.gate.set()
     assert await task == len(PAYLOAD)
-    return errors, _state(f, sink, header)
+    state = _state(f, sink, header)
+    await f.close()
+    return errors, state
 
 
 async def test_overlap_and_close_during_active_call_match():
@@ -309,6 +315,7 @@ async def test_completion_waiter_is_released_on_every_exit(adapter, outcome):
     assert await asyncio.wait_for(waiter, 5) is True
     assert f._write_call_active is False
     assert f._active_call_waiter is None
+    await f.close()
 
 
 @pytest.mark.parametrize("adapter", ADAPTERS)
@@ -321,6 +328,7 @@ async def test_failure_surfaces_in_the_same_call_and_is_terminal(adapter):
     for other in ADAPTERS.values():
         with pytest.raises(OSError, match="write stream is broken"):
             await other(f, b"later")
+    await f.close()
 
 
 @pytest.mark.parametrize("adapter", ADAPTERS)

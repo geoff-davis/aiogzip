@@ -559,7 +559,6 @@ async def _cancel_abort_settlement(
     return active, exiting, body
 
 
-@pytest.mark.usefixtures("abandons_handles")
 class TestCancelledAbortSettlement:
     """A cancellation while the abort settles the active call still closes.
 
@@ -678,6 +677,9 @@ class TestCancelledAbortSettlement:
             assert handle.closed
         result = await _outcome(reader)
         assert isinstance(result, OSError) and "read aborted" in str(result)
+        if close_fails:
+            with pytest.raises(OSError, match="injected close failure"):
+                await handle.close()
 
     @pytest.mark.parametrize("kind", KINDS)
     async def test_borrowed_file_stays_open(self, path, executor, kind):

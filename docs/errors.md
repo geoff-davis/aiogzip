@@ -160,7 +160,7 @@ The two parameters are checked at different times:
 
 ## Warnings
 
-aiogzip issues three warnings through Python's `warnings` module. Neither stops
+aiogzip issues three warnings through Python's `warnings` module. None of them stops
 the operation.
 
 | Warning | Category | Issued when | How often |
@@ -209,11 +209,13 @@ A writer that is dropped without `close()` leaves a truncated gzip file, because
 the end of the stream is only written by `close()`. The `ResourceWarning`
 reports this but cannot repair it: it writes nothing and closes nothing. Use
 `async with`, or `close()` in a `finally` block. A handle that was never opened,
-or whose `open()` failed, does not warn.
+or whose `open()` failed, does not warn. For a `fileobj` the message gives the
+object's type instead of a name.
 
 The warning is hidden unless you ask for it, for example with `python -X dev`
 or in pytest, which shows it. To see where the handle was created, start
-Python with `-X tracemalloc`. An error raised while an object is being
+Python with `-X tracemalloc=10`; the default depth of one frame stops inside
+aiogzip. An error raised while an object is being
 collected cannot propagate, so with an `error` filter Python prints it instead,
 and pytest reports a `PytestUnraisableExceptionWarning`. To fail a test run on
 it, turn both into errors:

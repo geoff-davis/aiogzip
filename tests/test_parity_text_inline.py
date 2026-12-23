@@ -21,9 +21,6 @@ from conftest import FramedAsyncReader
 
 from aiogzip import AsyncGzipBinaryFile, AsyncGzipTextFile, ConcurrentOperationError
 
-# Many scenarios leave a writer torn, which close() cannot finish.
-pytestmark = pytest.mark.usefixtures("abandons_handles")
-
 NEWLINES = [None, "", "\n", "\r", "\r\n"]
 FAST_NEWLINES = [None, "\n", "\r"]  # _FAST_READLINE_NEWLINES: set _line_term
 TEXT = "alpha\nbeta\r\ngamma\rdelta 日本\n\nlast 🚀 no newline"
@@ -154,6 +151,7 @@ async def test_t1_sink_failure_restores_encoder_state(writer):
         await WRITERS[writer](f, NOISY)
     after = _text_state(f)
     assert after[:3] == before[:3]  # encoder state and use flag rolled back
+    await f.close()
 
 
 async def _blocked_text_write(writer):
@@ -170,7 +168,9 @@ async def _t1_cancel_outcome(writer):
     sink.gate.set()
     with pytest.raises(asyncio.CancelledError):
         await task
-    return _text_state(f)[:3], f.buffer._write_broken
+    outcome = _text_state(f)[:3], f.buffer._write_broken
+    await f.close()
+    return outcome
 
 
 async def test_t1_cancellation_matches():

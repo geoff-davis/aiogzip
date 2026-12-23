@@ -1,5 +1,6 @@
 """A handle opened and dropped without ``close()`` warns, and only warns."""
 
+import asyncio
 import gc
 import gzip
 import subprocess
@@ -79,6 +80,108 @@ async def test_the_finalizer_does_not_touch_the_file():
         del f
         gc.collect()
     assert Sink.calls == before
+
+
+class _Hostile:
+    """A file object and path that must not be consulted by a finalizer."""
+
+    def __init__(self, path=None):
+        self.path = path
+        self.opened = False
+
+    def _check(self):
+        if self.opened:
+            raise RuntimeError("used during finalization")
+
+    @property
+    def name(self):
+        raise RuntimeError("no name")
+
+    def __repr__(self):
+        raise RuntimeError("no repr")
+
+    def __fspath__(self):
+        self._check()
+        return self.path
+
+    async def read(self, size=-1):
+        return b""
+
+
+@pytest.mark.parametrize("mode", ["rb", "rt"])
+@pytest.mark.parametrize("kind", ["fileobj", "path"])
+async def test_the_finalizer_runs_no_caller_code(path, mode, kind):
+    if kind == "fileobj":
+        hostile = _Hostile()
+        f = await aiogzip.open(None, mode, fileobj=hostile)
+        expected = "fileobj=<_Hostile>"
+    else:
+        hostile = _Hostile(str(path))
+        f = await aiogzip.open(hostile, mode)
+        expected = f"name={str(path)!r}"
+    hostile.opened = True
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        del f
+        messages = _collected(caught)
+    assert len(messages) == 1
+    assert expected in messages[0]
+
+
+async def test_a_cancelled_open_is_silent():
+    entered = asyncio.Event()
+
+    class Sink:
+        async def write(self, data):
+            entered.set()
+            await asyncio.Future()
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        f = aiogzip.open(None, "wb", fileobj=Sink())
+        task = asyncio.create_task(f.open())
+        await entered.wait()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        del f, task
+        assert _collected(caught) == []
+
+
+async def test_closing_the_text_buffer_is_enough(path):
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        f = await aiogzip.open(path, "rt")
+        await f.buffer.close()
+        del f
+        assert _collected(caught) == []
+
+
+async def test_a_context_exit_that_could_not_close_warns():
+    entered = asyncio.Event()
+
+    class Source:
+        async def read(self, size=-1):
+            entered.set()
+            await asyncio.Future()
+
+        async def close(self):
+            raise OSError("close failed")
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        f = aiogzip.open(None, "rb", fileobj=Source(), closefd=True)
+        try:
+            async with f:
+                reader = asyncio.create_task(f.read())
+                await entered.wait()
+                raise KeyError("body")
+        except KeyError:
+            pass
+        await asyncio.gather(reader, return_exceptions=True)
+        assert not f.closed
+        del f, reader
+        assert len(_collected(caught)) == 1
 
 
 async def test_a_failed_close_is_not_reported_again():
