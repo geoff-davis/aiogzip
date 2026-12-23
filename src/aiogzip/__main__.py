@@ -4,8 +4,9 @@ Thin argparse wrapper over the public :func:`aiogzip.inspect` and
 :func:`aiogzip.verify` APIs. Exit codes: 0 on success, 1 when the stream is
 invalid (or unreadable), 2 for usage errors (argparse's convention) and for
 any other failure, and 3 when the stream passes ``--max-decompressed-size`` or
-``--max-members``, which does not mean it is invalid. Every failure is reported
-in the same form (``--json`` stays JSON).
+``--max-members``, which does not mean it is invalid. Every failure of the scan
+is reported in the same form (``--json`` stays JSON); a usage error is
+argparse's own text.
 
 Writing the report is separate from reading the file, so an output failure is
 never reported as a problem with the gzip file. A closed standard output (for
