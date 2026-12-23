@@ -1,7 +1,8 @@
 """Positive static assertions for the frozen aiogzip 2.0 public API."""
 
+import contextlib
 import os
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Awaitable, Iterator
 from pathlib import Path, PurePosixPath
 from typing import Union, assert_type
 
@@ -92,6 +93,35 @@ async def whole_file_contract() -> None:
     assert_type(await aiogzip.write(path, memoryview(b"payload")), None)
     assert_type(await aiogzip.inspect(path), aiogzip.GzipInfo)
     assert_type(await aiogzip.verify(path), aiogzip.VerificationResult)
+
+
+class BinarySubclass(aiogzip.AsyncGzipBinaryFile):
+    pass
+
+
+class TextSubclass(aiogzip.AsyncGzipTextFile):
+    pass
+
+
+async def awaiting_keeps_the_subclass() -> None:
+    pending_binary: Awaitable[BinarySubclass] = BinarySubclass(path)
+    assert_type(await pending_binary, BinarySubclass)
+    assert_type(await BinarySubclass(path), BinarySubclass)
+    pending_text: Awaitable[TextSubclass] = TextSubclass(path)
+    assert_type(await pending_text, TextSubclass)
+    assert_type(await TextSubclass(path), TextSubclass)
+
+
+async def handle_parity_contract() -> None:
+    binary = await aiogzip.open(path, "rb")
+    assert_type(binary, aiogzip.AsyncGzipBinaryFile)
+    assert_type(binary.mode, str)
+    assert_type(await binary.aclose(), None)
+    async with await aiogzip.open(path, "rt") as text:
+        assert_type(text, aiogzip.AsyncGzipTextFile)
+        assert_type(await text.read(), str)
+    async with contextlib.aclosing(await aiogzip.open(path, "rt")) as closing:
+        assert_type(closing, aiogzip.AsyncGzipTextFile)
 
 
 async def path_contract(

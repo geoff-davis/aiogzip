@@ -226,7 +226,7 @@ It is an asynchronous API modeled after `gzip`, not a synchronous drop-in
 replacement.
 
 - **Lifecycle:** Prefer `async with`. When that is impractical, call
-  `await f.open()` and pair it with `await f.close()` in `finally`.
+  `f = await aiogzip.open(...)` and pair it with `await f.close()` in `finally`.
 - **Seeking:** Backward seeks replay decompression from the start. Forward
   access is fastest. Text `tell()` may return a handle-bound opaque cookie
   when decoder state is buffered; do not persist that cookie across reopens.

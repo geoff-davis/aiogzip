@@ -90,6 +90,7 @@ LIFECYCLE: tuple[LifecycleRow, ...] = (
     ),
     LifecycleRow(OPENING, "exceptional_context_exit", OPENING, "no closure claimed"),
     LifecycleRow(OPEN, "open", OPEN, "ValueError"),
+    LifecycleRow(OPEN, "enter", OPEN, "async with returns the handle as it is"),
     LifecycleRow(OPEN, "call_starts", OPEN, "call reservation active"),
     LifecycleRow(OPEN, "overlapping_call", OPEN, "ConcurrentOperationError"),
     LifecycleRow(OPEN, "close_during_call", OPEN, "ConcurrentOperationError"),
