@@ -195,6 +195,15 @@ class TestContextExitCleanupNotes:
         assert reader is not None
         with pytest.raises(OSError, match="read aborted"):
             await asyncio.wait_for(reader, 5)
+        await self._close_again(stream)
+
+    @staticmethod
+    async def _close_again(stream):
+        """The handle stayed open, so an explicit close() is still accepted."""
+        assert not stream.closed
+        with pytest.raises(OSError, match="close failed"):
+            await stream.close()
+        assert stream.closed
 
     async def test_body_error_without_cleanup_failure_has_no_note(self):
         source = _SwallowingSource("propagate")
@@ -243,6 +252,7 @@ class TestContextExitCleanupNotes:
         assert getattr(raised[0], "__notes__", []) == [NOTE]
         assert reader is not None
         await asyncio.gather(reader, return_exceptions=True)
+        await self._close_again(stream)
 
 
 class TestRepeatedCancellationDuringCleanup:
@@ -281,6 +291,7 @@ class TestRepeatedCancellationDuringCleanup:
         await asyncio.gather(reader, return_exceptions=True)
         assert len(raised) == 1
         assert raised[0] is not repeated
+        await stream.close()  # the patched abort left it open
         return raised[0]
 
     async def test_a_failure_carried_by_the_repeated_cancellation_is_noted(

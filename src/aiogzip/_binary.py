@@ -5,6 +5,7 @@ import gzip
 import io
 import operator
 import os
+import warnings
 from enum import Enum, auto
 from pathlib import Path
 from typing import (
@@ -18,6 +19,7 @@ from typing import (
     NoReturn,
     Optional,
     Self,
+    Tuple,
     Union,
     cast,
 )
@@ -50,6 +52,7 @@ from ._common import (
     _note_source,
     _parse_mode_tokens,
     _sync_result_message,
+    _type_name,
     _validate_bool,
     _validate_chunk_size,
     _validate_compresslevel,
@@ -311,6 +314,8 @@ class AsyncGzipBinaryFile:
     __slots__ = (
         "_filename",
         "_mode",
+        "_leak_owner",
+        "_leak_label",
         "_mode_op",
         "_mode_plus",
         "_writing_mode",
@@ -420,6 +425,10 @@ class AsyncGzipBinaryFile:
         # _parse_mode_tokens guarantees mode_op is one of r/w/a/x here.
 
         self._filename = filename
+        # What __del__ reports, as plain strings built when the file opens: the
+        # class name and mode (a text handle puts its own here), and the file.
+        self._leak_owner: Tuple[str, str] = ("", "")
+        self._leak_label = ""
         # The normalized form, whatever order or defaults the caller used.
         self._mode = f"{mode_op}b{'+' if plus else ''}"
         self._mode_op = mode_op
@@ -576,8 +585,11 @@ class AsyncGzipBinaryFile:
                 self._underlying_seekable = await _initial_seekable(resource)
                 self._cache_rewindable_reads = not self._underlying_seekable
 
+            leak_label = self._describe_for_leak()
             # Publication has no suspension: only fully initialized resources
             # become reachable through the live handle.
+            self._leak_owner = (_type_name(self), self._mode)
+            self._leak_label = leak_label
             self._file = resource
             self._owns_file = owns_file
             self._encoder = encoder
@@ -656,6 +668,39 @@ class AsyncGzipBinaryFile:
 
     def __repr__(self) -> str:
         return _format_file_repr(self)
+
+    def _describe_for_leak(self) -> str:
+        """Return ``name='...'``, or the type of a ``fileobj``, for ``__del__``.
+
+        A caller's path or file object may run any code for its ``repr()`` or
+        ``name``. The path is read here, while the file is being opened, and
+        the file object is not asked at all.
+        """
+        filename = self._filename
+        if filename is None:
+            return f"fileobj=<{_type_name(self._external_file)}>"
+        try:
+            return f"name={os.fspath(filename)!r}"
+        except Exception:
+            return f"name=<{_type_name(filename)}>"
+
+    def __del__(self, _warn: Callable[..., None] = warnings.warn) -> None:
+        """Warn about a handle that was opened and dropped without ``close()``.
+
+        This only reports. It cannot flush or close: the event loop may be
+        gone, and nothing here depends on finalizers. ``_warn`` is bound early
+        because module globals may be gone at interpreter shutdown, and the
+        attributes are read with defaults because ``__init__`` may have failed.
+        """
+        if getattr(self, "_file", None) is None or self._is_closed:
+            return
+        owner = self._leak_owner
+        message = f"unclosed {owner[0]} {self._leak_label} mode={owner[1]!r}"
+        if self._writing_mode:
+            message += (
+                "; the gzip member was never finalized and the output is incomplete"
+            )
+        _warn(message, ResourceWarning, stacklevel=2, source=self)
 
     # File API compatibility helpers
     async def tell(self) -> int:
@@ -1787,6 +1832,7 @@ class AsyncGzipBinaryFile:
         *,
         closed: Callable[[], None],
         poisoned: Callable[[bool], None],
+        owner: Optional[Tuple[str, str]] = None,
     ) -> None:
         """Attach the owning text wrapper's callbacks; never replace another's.
 
@@ -1794,11 +1840,14 @@ class AsyncGzipBinaryFile:
         once per poisoning event: an abort and a later failure of the active
         call can both deliver it, so handlers must be idempotent. ``closed()``
         runs once, after closure is latched and both callbacks are detached.
+        ``owner`` is the wrapper's class name and mode, for ``__del__``.
         """
         if self._closed_observer is not None or self._read_poison_observer is not None:
             raise RuntimeError("gzip binary file already has text observers attached")
         self._closed_observer = closed
         self._read_poison_observer = poisoned
+        if owner is not None:
+            self._leak_owner = owner
 
     def _detach_text_observers(self) -> None:
         """Drop both callbacks; idempotent, and never closes any resource."""

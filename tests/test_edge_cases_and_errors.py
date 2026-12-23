@@ -995,7 +995,8 @@ class TestErrorHandlingConsistency:
 
         with _gzip.open(temp_file, "wb") as fh:
             fh.write(b"payload data " * 4096)
-        data = bytearray(open(temp_file, "rb").read())
+        with open(temp_file, "rb") as fh:
+            data = bytearray(fh.read())
         # Flip a byte well inside the deflate body to force a zlib.error.
         data[100] ^= 0xFF
         with open(temp_file, "wb") as fh:

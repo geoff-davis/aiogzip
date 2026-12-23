@@ -111,6 +111,12 @@ def _source_aclose(source: Any) -> Any:
     return close
 
 
+def _type_name(obj: object) -> str:
+    """Return the name of ``obj``'s type without running a metaclass's code."""
+    name: str = vars(type)["__name__"].__get__(type(obj))
+    return name
+
+
 def _format_file_repr(obj: Any) -> str:
     """Shared __repr__ for the file classes: name, mode, and closed state.
 

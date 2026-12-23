@@ -101,3 +101,4 @@ async def test_sink_failure_is_not_retried_line_by_line():
         await f.writelines(lines)
     assert caught.value.reason == "from the sink"
     assert sink.failing_writes == 1
+    await f.close()

@@ -181,7 +181,8 @@ async def test_readinto_error_leaves_position_and_buffer_intact(temp_file):
     """
     payload = b"payload data " * 4096
     _write(temp_file, payload)
-    blob = open(temp_file, "rb").read()
+    with open(temp_file, "rb") as fh:
+        blob = fh.read()
     with open(temp_file, "wb") as fh:
         fh.write(blob[: len(blob) // 2])  # truncate mid-stream
 

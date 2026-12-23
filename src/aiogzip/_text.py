@@ -39,6 +39,7 @@ from ._common import (
     _format_file_repr,
     _normalize_mtime,
     _parse_mode_tokens,
+    _type_name,
     _validate_bool,
     _validate_chunk_size,
     _validate_compresslevel,
@@ -589,6 +590,7 @@ class AsyncGzipTextFile:
             binary_file._attach_text_observers(
                 closed=self._mark_binary_closed,
                 poisoned=self._mark_binary_read_poisoned,
+                owner=(_type_name(self), self._mode),
             )
             self._binary_file = binary_file
             return self

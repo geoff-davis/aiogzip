@@ -161,13 +161,14 @@ The two parameters are checked at different times:
 
 ## Warnings
 
-aiogzip issues two warnings through Python's `warnings` module. Neither stops
+aiogzip issues three warnings through Python's `warnings` module. None of them stops
 the operation.
 
 | Warning | Category | Issued when | How often |
 |---|---|---|---|
 | `fast_compress=True requested but zlib-ng is not available; falling back to stdlib zlib. ...` | `UserWarning` | A writer asks for `fast_compress=True` and zlib-ng is not installed, or `AIOGZIP_ENGINE=stdlib` has disabled it. Compression proceeds with stdlib zlib. | See below. |
 | `Ignoring unrecognized AIOGZIP_ENGINE value '...'; expected 'stdlib' or 'zlib-ng'.` | `RuntimeWarning` | `aiogzip` is first imported with `AIOGZIP_ENGINE` set to a value other than `stdlib` or `zlib-ng` (compared after stripping whitespace and lowercasing). An empty or whitespace-only value is treated as unset and does not warn. The value is ignored, as if the variable were unset. | Once per process. |
+| `unclosed AsyncGzipBinaryFile name='...' mode='wb'; the gzip member was never finalized and the output is incomplete` | `ResourceWarning` | A file handle that was opened is garbage-collected without `close()` (new in 2.2). The message names the class and mode you used; the part after the semicolon appears only for a writer. | Once per handle, but Python hides `ResourceWarning` by default. |
 
 The fallback warning is issued when the object is created, before any file
 is opened:
@@ -202,6 +203,28 @@ PYTHONWARNINGS=error::RuntimeWarning python -m pytest
 
 With the fallback filter set to `error`, the `UserWarning` is raised as an
 exception from the point listed above.
+
+### Unclosed handles
+
+A writer that is dropped without `close()` leaves a truncated gzip file, because
+the end of the stream is only written by `close()`. The `ResourceWarning`
+reports this but cannot repair it: it writes nothing and closes nothing. Use
+`async with`, or `close()` in a `finally` block. A handle that was never opened,
+or whose `open()` failed, does not warn. For a `fileobj` opened
+without a filename, the message gives the object's type instead of a name.
+
+The warning is hidden unless you ask for it, for example with `python -X dev`
+or in pytest, which shows it. To see where the handle was created, start
+Python with `-X tracemalloc=10`; the default depth of one frame stops inside
+aiogzip. An error raised while an object is being
+collected cannot propagate, so with an `error` filter Python prints it instead,
+and pytest reports a `PytestUnraisableExceptionWarning`. To fail a test run on
+it, turn both into errors:
+
+```bash
+python -m pytest -W error::ResourceWarning \
+    -W error::pytest.PytestUnraisableExceptionWarning
+```
 
 ## Custom sink errors in `write()` and `flush()`
 
