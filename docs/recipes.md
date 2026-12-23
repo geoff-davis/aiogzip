@@ -42,7 +42,8 @@ async with aiogzip.open(
 equivalent to calling `readlines(hint)` in a loop. The hint (default 1 MiB)
 counts decoded characters and a batch is complete after the whole line that
 reaches it, so it is an approximate batch target rather than a strict memory
-limit. Prefer `async for line in f` when each record is handed to an
+limit. (`gzip.open(...).readlines(hint)` reads one more line when the total
+exactly equals the hint.) Prefer `async for line in f` when each record is handed to an
 asynchronous consumer and per-line backpressure is desirable.
 
 ## Writing JSON Lines

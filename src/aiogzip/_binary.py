@@ -1207,7 +1207,17 @@ class AsyncGzipBinaryFile:
             return result
 
     async def readlines(self, hint: int = -1) -> List[bytes]:
-        """Read and return a list of lines from the binary stream."""
+        """
+        Read and return a list of lines from the binary stream.
+
+        Args:
+            hint: Optional size hint. If given and greater than 0, reading
+                stops once the lines returned so far total at least hint
+                bytes (the line that crosses the hint is still returned
+                whole). If hint is -1, None or not given, all remaining lines
+                are read. The standard library reads one more line when the
+                total exactly equals hint.
+        """
         if hint is None:
             hint = -1
         if self._mode_op != "r":
@@ -2434,7 +2444,8 @@ class AsyncGzipBinaryFile:
         written to the underlying file. Note that this does NOT write the gzip
         trailer - use close() for that.
 
-        In read mode, this is a no-op for compatibility with the file API.
+        In read mode, and on a handle that has not been opened yet, this is a
+        no-op.
 
         Examples:
             async with AsyncGzipBinaryFile("file.gz", "wb") as f:

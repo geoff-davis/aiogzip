@@ -4,6 +4,7 @@ import os
 
 import pytest
 
+import aiogzip
 from aiogzip import AsyncGzipBinaryFile, AsyncGzipTextFile
 
 
@@ -307,6 +308,32 @@ class TestEdgeCasesAndErrors:
         async with AsyncGzipTextFile(p, "wt") as f:
             with pytest.raises(TypeError, match="write\\(\\) argument must be str"):
                 await f.write(b"bytes")  # type: ignore
+
+    @pytest.mark.parametrize("value", [5, b"bytes", None])
+    async def test_text_write_type_error_names_the_type(self, tmp_path, value):
+        message = f"write() argument must be str, not {type(value).__name__}"
+        async with AsyncGzipTextFile(tmp_path / "out.gz", "wt") as f:
+            with pytest.raises(TypeError) as write_error:
+                await f.write(value)
+            with pytest.raises(TypeError) as writelines_error:
+                await f.writelines(["ok", value])
+        assert str(write_error.value) == message
+        assert str(writelines_error.value) == message
+
+    @pytest.mark.parametrize("mode", ["rb", "rt", "wb", "wt"])
+    async def test_flush_before_open_is_a_documented_no_op(self, tmp_path, mode):
+        path = tmp_path / "unopened.gz"
+        await aiogzip.open(path, mode).flush()
+        assert not path.exists()
+
+    @pytest.mark.parametrize("mode", ["rb", "rt"])
+    async def test_readlines_stops_when_the_total_equals_the_hint(self, tmp_path, mode):
+        """Documented difference: gzip.open() reads one more line here."""
+        path = tmp_path / "lines.gz"
+        path.write_bytes(gzip.compress(b"abc\n" * 3))
+        async with aiogzip.open(path, mode) as f:
+            assert len(await f.readlines(8)) == 2
+            assert len(await f.readlines(1)) == 1
 
     async def test_text_read_eof_flush_data(self, tmp_path):
         """Test that decoder flush at EOF returns remaining data."""

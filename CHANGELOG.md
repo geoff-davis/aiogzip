@@ -29,6 +29,14 @@ All notable changes to this project will be documented in this file.
   replaying the rewind cache, now yields to the event loop about once per MiB,
   so other tasks make progress and the read can be cancelled or timed out. See
   [Fairness](docs/streaming.md#fairness) for what a cancellation leaves behind.
+- Writing a non-string to a text handle raises a `TypeError` that names the
+  actual type. It always said `bytes`.
+
+### Documentation
+
+- `readlines(hint)` documents that it stops when the total equals the hint,
+  where the standard library reads one more line, and `flush()` that it does
+  nothing on a handle that has not been opened.
 
 ## [2.1.0] - 2026-12-20
 
