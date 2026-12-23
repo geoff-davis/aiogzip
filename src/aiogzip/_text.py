@@ -1031,7 +1031,7 @@ class AsyncGzipTextFile:
             raise ValueError("File not opened. Call await open() or use async with.")
 
         if not isinstance(data, str):
-            raise TypeError("write() argument must be str, not bytes")
+            raise TypeError(f"write() argument must be str, not {type(data).__name__}")
 
         # Translate newlines according to Python's text I/O semantics
         text_to_encode = data
@@ -1095,7 +1095,7 @@ class AsyncGzipTextFile:
     async def _write_batch_reserved(self, data: Any) -> int:
         """Validate and translate one composite-write batch under reservation."""
         if not isinstance(data, str):
-            raise TypeError("write() argument must be str, not bytes")
+            raise TypeError(f"write() argument must be str, not {type(data).__name__}")
         text_to_encode = data
         if self._newline is None:
             text_to_encode = text_to_encode.replace("\n", os.linesep)
@@ -2282,7 +2282,8 @@ class AsyncGzipTextFile:
                 stops once the decoded lines returned so far total at least
                 hint characters (the line that crosses the hint is still
                 returned whole). If hint is -1, None or not given, all
-                remaining lines are read.
+                remaining lines are read. The standard library reads one more
+                line when the total exactly equals hint.
 
         Returns:
             List[str]: A list of lines from the file, each including any trailing
@@ -2474,7 +2475,8 @@ class AsyncGzipTextFile:
         In write/append mode, this forces any buffered text to be encoded
         and written to the underlying binary file.
 
-        In read mode, this is a no-op for compatibility with the file API.
+        In read mode, and on a handle that has not been opened yet, this is a
+        no-op.
 
         Examples:
             async with AsyncGzipTextFile("file.gz", "wt") as f:
