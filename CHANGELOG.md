@@ -17,6 +17,11 @@ All notable changes to this project will be documented in this file.
   `ValueError`. Calling `open()` twice still raises.
 - The `repr()` of a handle shows the normalized mode: a file opened with `"r"`
   shows `mode='rb'`.
+- A file handle that was opened and then dropped without `close()` emits a
+  `ResourceWarning` naming the class, file and mode, and says the output is
+  incomplete for a writer. Python hides this warning by default. **If your
+  tests turn warnings into errors, a handle they never close is now reported:**
+  close it, or use `async with`.
 
 ## [2.1.0] - 2026-12-20
 

@@ -428,6 +428,7 @@ class TestAsyncGzipBinaryFile:
         f._file = NoFileno()
         with pytest.raises(io.UnsupportedOperation, match="fileno\\(\\)"):
             f.fileno()
+        f._file = None  # never opened, so there is nothing to close
 
     async def test_binary_read1_and_readinto1(self, temp_file, sample_data):
         async with AsyncGzipBinaryFile(temp_file, "wb") as f:

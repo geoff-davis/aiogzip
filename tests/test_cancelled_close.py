@@ -559,6 +559,7 @@ async def _cancel_abort_settlement(
     return active, exiting, body
 
 
+@pytest.mark.usefixtures("abandons_handles")
 class TestCancelledAbortSettlement:
     """A cancellation while the abort settles the active call still closes.
 

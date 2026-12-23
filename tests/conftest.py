@@ -8,6 +8,8 @@ from typing import Dict, Union
 
 import pytest
 
+from aiogzip import AsyncGzipBinaryFile
+
 
 class FramedAsyncReader:
     """Async memory source that preserves caller-selected read boundaries."""
@@ -139,3 +141,23 @@ def pytest_collection_modifyitems(items):
     for item in items:
         if Path(item.path).resolve().parent == _STATEFUL:
             item.add_marker(_STATEFUL_TIMEOUT)
+
+
+@pytest.fixture
+def abandons_handles(monkeypatch):
+    """Let a test drop open handles on purpose without a ResourceWarning.
+
+    For tests that leave a handle torn, or whose source refuses to close.
+    Every handle opened during the test is retired when it ends.
+    """
+    opened = []
+    real_open = AsyncGzipBinaryFile.open
+
+    async def recording_open(self):
+        opened.append(self)
+        return await real_open(self)
+
+    monkeypatch.setattr(AsyncGzipBinaryFile, "open", recording_open)
+    yield
+    for handle in opened:
+        handle._is_closed = True

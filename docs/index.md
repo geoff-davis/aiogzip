@@ -103,7 +103,8 @@ finally:
 Awaiting the handle (new in 2.2) is the same as calling `await f.open()`, which
 works in every version. An open handle can also be entered with `async with
 f:`, which closes it at the end of the block. `contextlib.aclosing(f)` works
-too, because `aclose()` is an alias of `close()`.
+too, because `aclose()` is an alias of `close()`. A handle that is opened and never
+closed emits a [`ResourceWarning`](errors.md#unclosed-handles).
 
 `open()` returns the file object. Calling it on an already-open file raises
 `ValueError`, and a closed instance cannot be reopened (it raises `ValueError`,

@@ -21,6 +21,9 @@ from conftest import FramedAsyncReader
 
 from aiogzip import AsyncGzipBinaryFile, AsyncGzipTextFile, ConcurrentOperationError
 
+# Many scenarios leave a writer torn, which close() cannot finish.
+pytestmark = pytest.mark.usefixtures("abandons_handles")
+
 NEWLINES = [None, "", "\n", "\r", "\r\n"]
 FAST_NEWLINES = [None, "\n", "\r"]  # _FAST_READLINE_NEWLINES: set _line_term
 TEXT = "alpha\nbeta\r\ngamma\rdelta 日本\n\nlast 🚀 no newline"

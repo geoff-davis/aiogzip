@@ -5,6 +5,7 @@ import gzip
 import io
 import operator
 import os
+import warnings
 from enum import Enum, auto
 from pathlib import Path
 from typing import (
@@ -18,6 +19,7 @@ from typing import (
     NoReturn,
     Optional,
     Self,
+    Tuple,
     Union,
     cast,
 )
@@ -311,6 +313,7 @@ class AsyncGzipBinaryFile:
     __slots__ = (
         "_filename",
         "_mode",
+        "_text_owner",
         "_mode_op",
         "_mode_plus",
         "_writing_mode",
@@ -420,6 +423,9 @@ class AsyncGzipBinaryFile:
         # _parse_mode_tokens guarantees mode_op is one of r/w/a/x here.
 
         self._filename = filename
+        # (class name, mode) of the text handle that owns this one, for the
+        # warning in __del__.
+        self._text_owner: Optional[Tuple[str, str]] = None
         # The normalized form, whatever order or defaults the caller used.
         self._mode = f"{mode_op}b{'+' if plus else ''}"
         self._mode_op = mode_op
@@ -656,6 +662,24 @@ class AsyncGzipBinaryFile:
 
     def __repr__(self) -> str:
         return _format_file_repr(self)
+
+    def __del__(self, _warn: Callable[..., None] = warnings.warn) -> None:
+        """Warn about a handle that was opened and dropped without ``close()``.
+
+        This only reports. It cannot flush or close: the event loop may be
+        gone, and nothing here depends on finalizers. ``_warn`` is bound early
+        because module globals may be gone at interpreter shutdown, and the
+        attributes are read with defaults because ``__init__`` may have failed.
+        """
+        if getattr(self, "_file", None) is None or self._is_closed:
+            return
+        owner = self._text_owner or (type(self).__name__, self._mode)
+        message = f"unclosed {owner[0]} name={self.name!r} mode={owner[1]!r}"
+        if self._writing_mode:
+            message += (
+                "; the gzip member was never finalized and the output is incomplete"
+            )
+        _warn(message, ResourceWarning, stacklevel=2, source=self)
 
     # File API compatibility helpers
     async def tell(self) -> int:
@@ -1777,6 +1801,7 @@ class AsyncGzipBinaryFile:
         *,
         closed: Callable[[], None],
         poisoned: Callable[[bool], None],
+        owner: Optional[Tuple[str, str]] = None,
     ) -> None:
         """Attach the owning text wrapper's callbacks; never replace another's.
 
@@ -1784,11 +1809,13 @@ class AsyncGzipBinaryFile:
         once per poisoning event: an abort and a later failure of the active
         call can both deliver it, so handlers must be idempotent. ``closed()``
         runs once, after closure is latched and both callbacks are detached.
+        ``owner`` is the wrapper's class name and mode, for ``__del__``.
         """
         if self._closed_observer is not None or self._read_poison_observer is not None:
             raise RuntimeError("gzip binary file already has text observers attached")
         self._closed_observer = closed
         self._read_poison_observer = poisoned
+        self._text_owner = owner
 
     def _detach_text_observers(self) -> None:
         """Drop both callbacks; idempotent, and never closes any resource."""

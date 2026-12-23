@@ -180,6 +180,7 @@ class TestAbortConsumesItsCancellation:
         assert await asyncio.wait_for(reader, 5) == 1
 
 
+@pytest.mark.usefixtures("abandons_handles")
 class TestContextExitCleanupNotes:
     @pytest.mark.parametrize("text", [False, True])
     async def test_body_error_keeps_a_failed_abort_close_as_a_note(self, text):
@@ -245,6 +246,7 @@ class TestContextExitCleanupNotes:
         await asyncio.gather(reader, return_exceptions=True)
 
 
+@pytest.mark.usefixtures("abandons_handles")
 class TestRepeatedCancellationDuringCleanup:
     """A cancelled clean exit whose abort cleanup is cancelled again."""
 

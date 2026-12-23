@@ -589,6 +589,7 @@ class AsyncGzipTextFile:
             binary_file._attach_text_observers(
                 closed=self._mark_binary_closed,
                 poisoned=self._mark_binary_read_poisoned,
+                owner=(type(self).__name__, self._mode),
             )
             self._binary_file = binary_file
             return self

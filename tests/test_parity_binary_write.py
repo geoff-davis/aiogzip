@@ -21,6 +21,9 @@ from _codec_patching import patch_codec_method
 
 from aiogzip import AsyncGzipBinaryFile, ConcurrentOperationError, GzipEncoder
 
+# Many scenarios leave a writer torn, which close() cannot finish.
+pytestmark = pytest.mark.usefixtures("abandons_handles")
+
 
 async def _inline(f, data):
     return await f.write(data)
