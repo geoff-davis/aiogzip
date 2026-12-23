@@ -1,0 +1,67 @@
+name: Rerun unacquired jobs
+
+# GitHub sometimes gives up on a hosted macOS runner after 15 minutes and
+# cancels the job before it starts, which fails a required check (#239). This
+# reruns such a run. It never reruns a run in which any job really failed.
+on:
+  workflow_run:
+    workflows: ["Python CI"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  rerun:
+    # A run superseded by a newer push concludes "cancelled", not "failure".
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write # rerun the jobs
+      checks: read # read why a job was cancelled
+    steps:
+      - name: Rerun if the only problem was an unavailable runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          EVENT: ${{ github.event.workflow_run.event }}
+        run: |
+          set -euo pipefail
+          api="repos/$GH_REPO"
+          jobs=$(gh api --paginate "$api/actions/runs/$RUN_ID/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")
+                  | [.id, .conclusion, (.steps | length)] | @tsv')
+          unacquired=0
+          while IFS=$'\t' read -r id conclusion steps; do
+            [ -n "$id" ] || continue
+            if [ "$conclusion" != cancelled ] || [ "$steps" -ne 0 ]; then
+              echo "Job $id ended as $conclusion after $steps steps; not rerunning."
+              exit 0
+            fi
+            count=$(gh api "$api/check-runs/$id/annotations" \
+              --jq '[.[] | select(.message | contains("was not acquired by Runner"))] | length')
+            if [ "$count" -eq 0 ]; then
+              echo "Job $id was cancelled for another reason; not rerunning."
+              exit 0
+            fi
+            unacquired=$((unacquired + 1))
+          done <<< "$jobs"
+          if [ "$unacquired" -eq 0 ]; then
+            echo "No unacquired jobs."
+            exit 0
+          fi
+          # A rerun joins the CI concurrency group and would cancel a newer run.
+          newest=$(gh api --method GET "$api/actions/workflows/$WORKFLOW_ID/runs" \
+            -f branch="$HEAD_BRANCH" -f event="$EVENT" -f per_page=1 \
+            --jq '.workflow_runs[0].id')
+          if [ "$newest" != "$RUN_ID" ]; then
+            echo "Run $newest is newer; not rerunning."
+            exit 0
+          fi
+          echo "Rerunning $unacquired unacquired job(s)."
+          gh run rerun "$RUN_ID" --failed

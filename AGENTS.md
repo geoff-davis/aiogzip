@@ -243,8 +243,10 @@ translation). The macOS build leg also reruns the suite with zlib-ng and runs
 the macOS installed-wheel check on Python 3.12 (`.github/actions/installed-artifact`, shared
 with the `installed-artifacts` matrix). Keep it the only macOS job per run:
 GitHub runs few macOS jobs at a time per account, and when runs queued two, it
-cancelled one before it started 15 times in four weeks, each needing a manual
-rerun.
+cancelled one before it started 15 times in four weeks. A single job can still
+be cancelled when GitHub is short of macOS runners;
+`.github/workflows/rerun-unacquired.yml` reruns the job when that is the only
+problem in the run. If it is cancelled again, use `gh run rerun <run-id> --failed`.
 
 The Linux 3.15 leg installs uv's managed CPython 3.15.0 (`uv venv
 --managed-python`, with `UV_PYTHON` pointing `uv pip install --system` at
