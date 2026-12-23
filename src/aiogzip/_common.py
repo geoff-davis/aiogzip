@@ -84,6 +84,19 @@ def _check_can_open(is_closed: bool, is_open: bool) -> None:
         raise ValueError("File is already open")
 
 
+def _source_aclose(source: Any) -> Any:
+    """Return the ``aclose()`` that ends iteration over ``source``, or None.
+
+    An async generator is closed when its consumer is done with it. An aiogzip
+    file handle is its own iterator, and its ``aclose()`` closes the file, which
+    stays the caller's to do.
+    """
+    if getattr(type(source), "_is_aiogzip_handle", False):
+        return None
+    close = getattr(source, "aclose", None)
+    return close if callable(close) else None
+
+
 def _format_file_repr(obj: Any) -> str:
     """Shared __repr__ for the file classes: name, mode, and closed state.
 

@@ -12,6 +12,7 @@ from typing import (
     AsyncIterator,
     Awaitable,
     Callable,
+    Generator,
     Iterable,
     List,
     NoReturn,
@@ -305,6 +306,9 @@ class AsyncGzipBinaryFile:
             ``ValueError`` if it is below 1.
     """
 
+    # Read by _source_aclose(): iterating a handle does not own the file.
+    _is_aiogzip_handle = True
+
     __slots__ = (
         "_filename",
         "_mode",
@@ -417,7 +421,8 @@ class AsyncGzipBinaryFile:
         # _parse_mode_tokens guarantees mode_op is one of r/w/a/x here.
 
         self._filename = filename
-        self._mode = mode
+        # The normalized form, whatever order or defaults the caller used.
+        self._mode = f"{mode_op}b{'+' if plus else ''}"
         self._mode_op = mode_op
         self._mode_plus = plus
         self._writing_mode = mode_op in {"w", "a", "x"}
@@ -595,8 +600,21 @@ class AsyncGzipBinaryFile:
         finally:
             self._opening = False
 
+    def __await__(self) -> Generator[Any, None, "AsyncGzipBinaryFile"]:
+        """Open the file and return it: ``f = await aiogzip.open(path)``.
+
+        Equivalent to ``await f.open()``, including the errors it raises.
+        """
+        return self.open().__await__()
+
     async def __aenter__(self) -> "AsyncGzipBinaryFile":
-        """Enter the async context manager and initialize resources."""
+        """Enter the async context manager, opening the file if needed.
+
+        A handle that is already open is entered as it is, so ``async with
+        await aiogzip.open(path) as f:`` works.
+        """
+        if self._file is not None and not self._opening and not self._is_closed:
+            return self
         return await self.open()
 
     async def __aexit__(
@@ -791,6 +809,15 @@ class AsyncGzipBinaryFile:
             self._external_file if self._external_file is not None else self._file
         )
         return getattr(candidate, "name", None)
+
+    @property
+    def mode(self) -> str:
+        """Return the mode as a normalized string, such as ``"rb"``.
+
+        The operation comes first, then ``"b"``, then ``"+"`` if it was given,
+        so a file opened with ``"r"`` or ``"br"`` reports ``"rb"``.
+        """
+        return self._mode
 
     @property
     def closed(self) -> bool:
@@ -2402,6 +2429,10 @@ class AsyncGzipBinaryFile:
                     "close() called while open() is in progress"
                 )
             await self._close_locked()
+
+    async def aclose(self) -> None:
+        """Alias of :meth:`close`, so ``contextlib.aclosing()`` works."""
+        await self.close()
 
     async def _close_locked(self) -> None:
         """Finalize and close while the binary close lock is held."""

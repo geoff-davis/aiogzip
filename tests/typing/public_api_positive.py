@@ -1,5 +1,6 @@
 """Positive static assertions for the frozen aiogzip 2.0 public API."""
 
+import contextlib
 import os
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path, PurePosixPath
@@ -92,6 +93,18 @@ async def whole_file_contract() -> None:
     assert_type(await aiogzip.write(path, memoryview(b"payload")), None)
     assert_type(await aiogzip.inspect(path), aiogzip.GzipInfo)
     assert_type(await aiogzip.verify(path), aiogzip.VerificationResult)
+
+
+async def handle_parity_contract() -> None:
+    binary = await aiogzip.open(path, "rb")
+    assert_type(binary, aiogzip.AsyncGzipBinaryFile)
+    assert_type(binary.mode, str)
+    assert_type(await binary.aclose(), None)
+    async with await aiogzip.open(path, "rt") as text:
+        assert_type(text, aiogzip.AsyncGzipTextFile)
+        assert_type(await text.read(), str)
+    async with contextlib.aclosing(await aiogzip.open(path, "rt")) as closing:
+        assert_type(closing, aiogzip.AsyncGzipTextFile)
 
 
 async def path_contract(

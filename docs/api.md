@@ -85,7 +85,7 @@ raises `TypeError`.
 
 Calling `open()`, `AsyncGzipFile` or a class constructs a handle and checks
 its arguments. It does not open or create anything: the file is opened by
-`async with` or `await f.open()`. An invalid argument therefore raises before
+`async with`, `await f` or `await f.open()`. An invalid argument therefore raises before
 any file is opened, and before any method of a `fileobj` is called. Each
 parameter below names the exception it raises. There is one exception to
 the rule: an unknown `errors` name is not detected until the first encoding
@@ -133,6 +133,10 @@ empty, has no `r`, `w`, `x` or `a`, has more than one of them, repeats `b`,
 `t` or `+`, has both `b` and `t`, or contains any other character. In a
 binary mode, `open()` and `AsyncGzipFile` raise `ValueError` for an
 `encoding`, `errors` or `newline` other than `None`.
+
+From 2.2.0 a handle's read-only `mode` attribute gives the mode in a normalized
+form: the operation, then `b` or `t`, then `+` if it was given. A file opened
+with `"r"` or `"br"` reports `"rb"`. (`gzip.GzipFile.mode` is an integer.)
 
 ### `chunk_size`
 
