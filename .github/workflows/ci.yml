@@ -117,7 +117,6 @@ jobs:
 
       # Step 2: Sets up the specific version of Python from the matrix
       - name: Set up Python ${{ matrix.python-version }}
-        if: matrix.python-version != '3.15'
         uses: actions/setup-python@v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
@@ -125,18 +124,6 @@ jobs:
       - name: Set up uv
         id: setup-uv
         uses: astral-sh/setup-uv@v10.4.2
-
-      # actions/setup-python does not offer 3.15.0 yet, so the 3.15 leg uses
-      # uv's managed CPython 3.15.0 (python-build-standalone) in a virtual
-      # environment. UV_PYTHON points `uv pip install --system` at it, and the
-      # PATH entry makes it the `python`, `pytest` and `mypy` the later steps
-      # run. Switch this leg to setup-python once it offers 3.15.0.
-      - name: Set up Python 3.15.0 (uv-managed)
-        if: matrix.python-version == '3.15'
-        run: |
-          uv venv --python 3.15.0 --managed-python "$RUNNER_TEMP/python-3.15"
-          echo "$RUNNER_TEMP/python-3.15/bin" >> "$GITHUB_PATH"
-          echo "UV_PYTHON=$RUNNER_TEMP/python-3.15/bin/python" >> "$GITHUB_ENV"
 
       # Step 3: Install dependencies. The [test] extra skips lint-only
       # tooling (ruff and prek); deliberately unpinned (uv.lock is
