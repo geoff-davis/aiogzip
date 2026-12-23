@@ -92,14 +92,18 @@ impractical you can manage the lifecycle imperatively with `open()` and
 an error occurs:
 
 ```python
-f = aiogzip.open("file.txt.gz", "rt")
-await f.open()        # initializes the stream and returns the file; __aenter__ calls this
+f = await aiogzip.open("file.txt.gz", "rt")
 try:
     async for line in f:
         print(line.strip())
 finally:
     await f.close()
 ```
+
+Awaiting the handle (new in 2.2) is the same as calling `await f.open()`, which
+works in every version. An open handle can also be entered with `async with
+f:`, which closes it at the end of the block. `contextlib.aclosing(f)` works
+too, because `aclose()` is an alias of `close()`.
 
 `open()` returns the file object. Calling it on an already-open file raises
 `ValueError`, and a closed instance cannot be reopened (it raises `ValueError`,

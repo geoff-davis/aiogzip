@@ -123,7 +123,8 @@ finally:
 ```
 
 Finalization discards decoder buffers and calls `aclose()` on the source
-iterator when it provides that async-generator lifecycle method. It does not
+iterator when it provides that async-generator lifecycle method. An aiogzip
+file handle used as the source is left open for its owner to close. It does not
 promise to close an unrelated transport or resource owned by the source.
 
 Cancellation while waiting for input or codec work propagates

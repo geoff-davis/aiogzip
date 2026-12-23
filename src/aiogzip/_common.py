@@ -7,9 +7,11 @@ import struct
 import time
 from typing import (
     Any,
+    Callable,
     Optional,
     Protocol,
     Tuple,
+    TypeVar,
     Union,
     runtime_checkable,
 )
@@ -82,6 +84,31 @@ def _check_can_open(is_closed: bool, is_open: bool) -> None:
         raise ValueError("Cannot reopen a closed file")
     if is_open:
         raise ValueError("File is already open")
+
+
+_CLOSES_HANDLE = "_aiogzip_closes_handle"
+_AcloseT = TypeVar("_AcloseT", bound=Callable[..., Any])
+
+
+def _closes_handle(method: _AcloseT) -> _AcloseT:
+    """Mark a file handle's own ``aclose()`` for :func:`_source_aclose`."""
+    setattr(method, _CLOSES_HANDLE, True)
+    return method
+
+
+def _source_aclose(source: Any) -> Any:
+    """Return the ``aclose()`` that ends iteration over ``source``, or None.
+
+    An async generator is closed when its consumer is done with it. An aiogzip
+    file handle is its own iterator, and its ``aclose()`` closes the file, which
+    stays the caller's to do. The method is marked, not the class: a wrapper
+    that forwards attributes to a handle must not close it either, while a
+    subclass that defines its own ``aclose()`` still has it called.
+    """
+    close = getattr(source, "aclose", None)
+    if not callable(close) or getattr(close, _CLOSES_HANDLE, None) is True:
+        return None
+    return close
 
 
 def _format_file_repr(obj: Any) -> str:
