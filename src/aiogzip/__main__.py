@@ -3,7 +3,9 @@
 Thin argparse wrapper over the public :func:`aiogzip.inspect` and
 :func:`aiogzip.verify` APIs. Exit codes: 0 on success, 1 when the stream is
 invalid (or unreadable), 2 for usage errors (argparse's convention) and for
-any other failure, which is reported in the same form (``--json`` stays JSON).
+any other failure, and 3 when the stream passes ``--max-decompressed-size`` or
+``--max-members``, which does not mean it is invalid. Every failure is reported
+in the same form (``--json`` stays JSON).
 
 Writing the report is separate from reading the file, so an output failure is
 never reported as a problem with the gzip file. A closed standard output (for
@@ -26,6 +28,26 @@ from . import __version__, inspect, verify
 # 128 + SIGPIPE (13): what a shell reports for a command ended by a closed
 # pipe. Distinct from 1 (invalid file) and 2 (usage or other failure).
 _EXIT_CLOSED_STDOUT = 141
+
+# A limit the caller set was passed; the file may be valid gzip.
+_EXIT_LIMIT = 3
+
+# The library reports a passed limit as a plain OSError. These message
+# prefixes are documented as stable in docs/errors.md.
+_LIMIT_MESSAGES = (
+    "decompressed output exceeded max_decompressed_size",
+    "gzip stream exceeded max_members",
+)
+
+
+def _positive_int(text: str) -> int:
+    try:
+        value = int(text)
+    except ValueError:
+        value = 0
+    if value <= 0:
+        raise argparse.ArgumentTypeError(f"must be a positive integer, not {text!r}")
+    return value
 
 
 def _json_default(value: Any) -> str:
@@ -52,6 +74,19 @@ def _build_parser() -> argparse.ArgumentParser:
         subparser.add_argument(
             "--json", action="store_true", help="machine-readable JSON output"
         )
+        subparser.add_argument(
+            "--max-decompressed-size",
+            type=_positive_int,
+            metavar="BYTES",
+            help="stop with status 3 past this many decompressed bytes "
+            "(default: no limit)",
+        )
+        subparser.add_argument(
+            "--max-members",
+            type=_positive_int,
+            metavar="COUNT",
+            help="stop with status 3 past this many gzip members (default: no limit)",
+        )
     return parser
 
 
@@ -63,7 +98,13 @@ def _run(args: argparse.Namespace) -> Tuple[int, str, str]:
     """
     try:
         if args.command == "inspect":
-            info = asyncio.run(inspect(args.path))
+            info = asyncio.run(
+                inspect(
+                    args.path,
+                    max_decompressed_size=args.max_decompressed_size,
+                    max_members=args.max_members,
+                )
+            )
             if args.json:
                 out = json.dumps(
                     {"ok": True, **dataclasses.asdict(info)}, default=_json_default
@@ -87,7 +128,13 @@ def _run(args: argparse.Namespace) -> Tuple[int, str, str]:
                     )
                 out = "\n".join(lines)
         else:
-            result = asyncio.run(verify(args.path))
+            result = asyncio.run(
+                verify(
+                    args.path,
+                    max_decompressed_size=args.max_decompressed_size,
+                    max_members=args.max_members,
+                )
+            )
             if args.json:
                 out = json.dumps({"ok": True, **dataclasses.asdict(result)})
             else:
@@ -98,9 +145,10 @@ def _run(args: argparse.Namespace) -> Tuple[int, str, str]:
                 )
         return 0, out, ""
     except (OSError, EOFError) as exc:
+        status = _EXIT_LIMIT if str(exc).startswith(_LIMIT_MESSAGES) else 1
         if args.json:
-            return 1, json.dumps({"ok": False, "error": str(exc)}), ""
-        return 1, "", f"FAILED: {args.path}: {exc}"
+            return status, json.dumps({"ok": False, "error": str(exc)}), ""
+        return status, "", f"FAILED: {args.path}: {exc}"
     except Exception as exc:
         # Anything else (an internal error) is reported in the same form, so
         # --json output stays parseable, with usage status.

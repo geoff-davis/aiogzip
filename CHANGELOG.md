@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `--max-decompressed-size` and `--max-members` for `python -m aiogzip inspect`
+  and `verify`. The command exits with status 3 when the file passes a limit;
+  status 1 still means an invalid or unreadable file.
+
 ## [2.1.0] - 2026-12-20
 
 This entry summarizes the changes from 2.0.3 for users who skipped the
