@@ -1,7 +1,8 @@
 # 2.2.0 release plan
 
 > **Status:** active. Drafted and approved on 2026-12-21, when the maintainer
-> decided D1 to D5 (§2). `main` has been `2.2.0.dev0` since 2.1.0 was
+> decided D1 to D5 (§2). N10 (#272) and #273 were added on 2026-12-23, after
+> a package review. `main` has been `2.2.0.dev0` since 2.1.0 was
 > published on 2026-12-20.
 >
 > **Theme:** handle polish and safer handling of untrusted input. Like 2.1,
@@ -34,8 +35,8 @@ Rules (carried over from the 2.1.0 plan):
   its own offload policy outside `codec.py`.
 - **Behavior and state changes are recorded.** A change to a documented
   transition needs a file-state model update, and a change to observable
-  behavior needs a ledger row, in the same PR. N02 needs both; N03 needs a
-  ledger row.
+  behavior needs a ledger row, in the same PR. N02 and N10 need both; N03
+  needs a ledger row.
 - **Hot paths are measured.** A PR that touches the read, readline or
   iteration paths in `_binary.py` or `_text.py` carries an interleaved
   before/after comparison against the performance baseline, following the
@@ -48,11 +49,11 @@ Rules (carried over from the 2.1.0 plan):
 
 ## 2. Maintainer decisions
 
-Decided by the maintainer on 2026-12-21.
+Decided by the maintainer on 2026-12-21; D1 was extended on 2026-12-23.
 
 | ID | Decision | Outcome |
 | --- | --- | --- |
-| D1 | Scope | Required: N02 to N04 (#203, #204, #230). Stretch: N05 (#213, #247), each dropped to a later release without a replan if it is not merged when N06 starts. #211 and the rest of #215's "after 2.1" list stay deferred (§6). |
+| D1 | Scope | Required: N02 to N04 (#203, #204, #230) and, since 2026-12-23, N10 (#272). Stretch: N05 (#213, #247), each dropped to a later release without a replan if it is not merged when N06 starts. #211 and the rest of #215's "after 2.1" list stay deferred (§6). |
 | D2 | Pre-release | One `2.2.0rc1` with a one-week feedback window before `2.2.0`. The new names freeze at 2.2.0, and N03 can break test suites that run with warnings as errors. |
 | D3 | When the `ResourceWarning` (#204) fires | Always, for a handle that was opened and not closed. Python hides `ResourceWarning` by default, so only `-X dev`, `-W` or a test runner shows it, as with CPython's own unclosed-file warning. No opt-in switch. |
 | D4 | CLI limits (#230) | Both `--max-decompressed-size` and `--max-members` on `inspect` and `verify`, in one PR. |
@@ -70,6 +71,7 @@ as `"rb"` or `"wt"`, which the `repr()` already shows.
 | N03 | `ResourceWarning` for an unclosed handle | #204 |
 | N04 | CLI size and member limits | #230 |
 | N05 | Stretch: duplication and dead code; zlib-ng `read(-1)` regression | #213, #247 |
+| N10 | File reads yield to the event loop | #272 |
 | N06 | 2.2 API contract | |
 | N07 | Performance check | |
 | N08 | Candidate, review and feedback | |
@@ -80,6 +82,7 @@ as `"rb"` or `"wt"`, which the `repr()` already shows.
 - [ ] N03
 - [ ] N04
 - [ ] N05 (stretch)
+- [ ] N10
 - [ ] N06
 - [ ] N07
 - [ ] N08
@@ -95,12 +98,14 @@ Where each gate closed:
 N01 ─┬─ N02 ─┐
      ├─ N03 ─┼─ N06 ─ N07 ─ N08 ─ N09
      ├─ N04 ─┤
+     ├─ N10 ─┤
      └─ N05 (stretch) ┘
 ```
 
-N02 to N05 are independent. N02 and N03 both touch the handle classes, so
-whichever merges second rebases on the first. N06 starts when the required
-gates are merged.
+N02 to N05 and N10 are independent. N10 was added after the numbering was
+set, and comes before N06. N02, N03 and N10 all touch the handle classes, so
+each rebases on whichever merged before it. N06 starts when the required gates
+are merged.
 
 ## 4. Gate details
 
@@ -153,6 +158,22 @@ Acceptance:
   on zlib-ng. Fix it if the fix is local and measured; otherwise record the
   cause and the decision on the issue and close it.
 
+### N10: file reads yield
+
+A read from a source that never suspends gives other tasks no turn and cannot
+be cancelled or timed out until it finishes. #272 has the measurements and the
+cause.
+
+Acceptance:
+
+- Sibling tasks make progress, and a timeout is delivered, during binary and
+  text reads, `seek()`, `readlines()` and rewind-cache replay from such a
+  source. Tests cover each.
+- Cancellation at a new checkpoint loses no input and leaves the reader
+  usable. If that cannot be done, what it leaves behind is a decision for §2.
+- A ledger row and a file-state model update record the change.
+- The before/after comparison §1 requires, on both engines, in a quiet window.
+
 ### N06: API contract
 
 Acceptance:
@@ -204,14 +225,15 @@ Acceptance:
 
 ## 5. Alongside this plan
 
-These change no public API and gate nothing here.
+These add no public API and gate nothing here.
 
 | Issue | Item | Constraint |
 | --- | --- | --- |
 | #209 | Coverage-guided fuzzing of `GzipDecoder` and the header parser | A scheduled job, never a required check. |
 | #210 | Free-threaded 3.14t CI leg and a written support position | Informational until it has been green for a while. |
 | #160 | Python 3.15 leg through setup-python | Once setup-python offers 3.15.0. A matrix change must update the branch-protection contexts. |
-| #239 | Queued macOS job cancelled without starting | Close it, or record why it stays open. |
+| #239 | Queued macOS job cancelled without starting | Closed by #274, which reruns such a job. Reopen it if the first real case is not rerun. |
+| #273 | Four small fixes from the December 2026 review | Separate PRs, or with a gate that touches the same code. The `flush()` item needs a ledger row if it raises. |
 
 ## 6. Deferred past 2.2.0
 
@@ -237,4 +259,8 @@ These change no public API and gate nothing here.
 - **N02's `__aenter__` relaxation hides a double-open bug.** Only entering
   an open handle is allowed; `open()` twice still raises, and the stateful
   harness covers both.
-- **No quiet window.** N07 waits for one; the feature gates do not.
+- **N10 slows reads or changes what cancellation leaves behind.** It adds a
+  check to the hot read path. The comparison and the cancellation tests are
+  part of the gate.
+- **No quiet window.** N07 and N10 each wait for one; the other feature gates
+  do not.
