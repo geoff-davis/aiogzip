@@ -318,7 +318,7 @@ class AsyncGzipBinaryFile:
         "_mode",
         "_leak_owner",
         "_leak_label",
-        "_inline_read_bytes",
+        "_inline_read_mark",
         "_inline_read_chunks",
         "_mode_op",
         "_mode_plus",
@@ -433,8 +433,9 @@ class AsyncGzipBinaryFile:
         # class name and mode (a text handle puts its own here), and the file.
         self._leak_owner: Tuple[str, str] = ("", "")
         self._leak_label = ""
-        # Decoding done on the event loop since a read last yielded.
-        self._inline_read_bytes = 0
+        # Where the decoder's totals stood when a read last yielded for
+        # fairness, and the chunks taken since from a source that may not yield.
+        self._inline_read_mark = 0
         self._inline_read_chunks = 0
         # The normalized form, whatever order or defaults the caller used.
         self._mode = f"{mode_op}b{'+' if plus else ''}"
@@ -1764,10 +1765,6 @@ class AsyncGzipBinaryFile:
                     offload_threshold=_DECODE_OFFLOAD_THRESHOLD,
                 ):
                     feed_pieces.append(piece)
-                self._inline_read_chunks += 1
-                self._inline_read_bytes += max(
-                    len(compressed_chunk), sum(map(len, feed_pieces))
-                )
                 return feed_pieces
             finally:
                 self._sync_decoder_mtime(decoder)
@@ -2171,6 +2168,7 @@ class AsyncGzipBinaryFile:
             max_members=self._max_members,
         )
         self._decoder_header_generation = 0
+        self._inline_read_mark = 0
         self._reset_read_health()
         del self._buffer[:]
         self._buffer_offset = 0
@@ -2202,8 +2200,6 @@ class AsyncGzipBinaryFile:
                 chunk = self._pending_compressed_chunk
                 self._pending_compressed_chunk = None
             elif _is_native_source(self._file, "read"):
-                # The executor hop yields, so the count starts again.
-                self._inline_read_bytes = self._inline_read_chunks = 0
                 chunk = cast(
                     bytes, await self._call_native_source("read", self._chunk_size)
                 )
@@ -2249,13 +2245,17 @@ class AsyncGzipBinaryFile:
         a cancellation here has no effect on either and the reader stays
         usable. A context exit can abort the call while it is suspended.
         """
+        decoder = cast(GzipDecoder, self._decoder)
+        total = max(decoder._compressed_size, decoder._uncompressed_size)
         if (
-            self._inline_read_bytes >= _INLINE_READ_BYTES_CHECKPOINT
+            total - self._inline_read_mark >= _INLINE_READ_BYTES_CHECKPOINT
             or self._inline_read_chunks >= _INLINE_READ_CHUNKS_CHECKPOINT
         ):
-            self._inline_read_bytes = self._inline_read_chunks = 0
+            self._inline_read_mark = total
+            self._inline_read_chunks = 0
             await _cooperative_checkpoint()
             self._check_read_call_not_aborted()
+        self._inline_read_chunks += 1
 
     def _poison_source(self) -> None:
         """Reject uncertain consumption, including replay across missing input."""

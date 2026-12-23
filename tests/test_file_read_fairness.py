@@ -99,11 +99,17 @@ async def test_sibling_progress(name):
         assert await _turns_during(call(f)) >= 3
 
 
+# A cancelled call of these publishes nothing, so the position must not move.
+TRANSACTIONAL = {"read", "sized-read", "readlines", "text-read", "text-readlines"}
+
+
+@pytest.mark.parametrize("start", [0, 100_000])
 @pytest.mark.parametrize("name", CALLS)
-async def test_timeout_is_delivered_and_loses_nothing(name):
+async def test_timeout_is_delivered_and_loses_nothing(name, start):
     mode, data, call = CALLS[name]
     source = Ready(data)
     async with aiogzip.open(None, mode, fileobj=source, chunk_size=CHUNK) as f:
+        await f.read(start)
         with pytest.raises(TimeoutError):
             async with asyncio.timeout(0):
                 await call(f)
@@ -115,10 +121,47 @@ async def test_timeout_is_delivered_and_loses_nothing(name):
         whole = await f.read()
     expected = NOISE if data is NOISE_GZ else TEXT
     assert whole == (expected if mode == "rb" else expected.decode())
-    if mode == "rb":
+    if name in TRANSACTIONAL:
+        assert rest == whole[start:]
+    elif mode == "rb":
+        assert position >= start
         assert rest == expected[position:]
     else:
-        assert whole.endswith(rest)
+        assert rest and whole.endswith(rest)
+
+
+@pytest.mark.parametrize("cookie", [False, True])
+async def test_a_cancelled_absolute_text_seek_needs_a_rewind(cookie):
+    """It has moved the binary cursor, so BC11 applies as for any source."""
+    source = Ready(TEXT_GZ)
+    async with aiogzip.open(None, "rt", fileobj=source, chunk_size=CHUNK) as f:
+        target = 5_000_000
+        if cookie:
+            await f.read(target)
+            target = await f.tell()
+            await f.seek(0)
+        with pytest.raises(TimeoutError):
+            async with asyncio.timeout(0):
+                await f.seek(target)
+        with pytest.raises(OSError, match="broken"):
+            await f.read(1)
+        await f.seek(0)
+        assert await f.read() == TEXT.decode()
+        # Not cancelled, the same seek lets others run and lands exactly.
+        await f.seek(0)
+        assert await _turns_during(f.seek(target)) >= 3
+        assert await f.read() == TEXT.decode()[5_000_000:]
+
+
+async def test_many_tiny_chunks_yield_by_count():
+    source = Ready(NOISE_GZ)
+    async with aiogzip.open(None, "rb", fileobj=source, chunk_size=1) as f:
+        with pytest.raises(TimeoutError):
+            async with asyncio.timeout(0):
+                await f.read(100_000)
+        assert source.reads == 256
+        assert await f.tell() == 0
+        assert await f.read(1000) == NOISE[:1000]
 
 
 @pytest.mark.parametrize("call", ["read", "text-read"])

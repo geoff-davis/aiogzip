@@ -36,10 +36,10 @@ _INLINE_WRITES_CHECKPOINT = 256
 # File reads decode one source chunk at a time on the event loop. A custom
 # source that never suspends, or a replay from the rewind cache, adds no yield
 # of its own, so a file read checkpoints before taking the next chunk: after
-# 1 MiB of chunks, each counted by the larger of its compressed and decoded
-# size, or after as many chunks as the chunk streams allow source items. The
-# count lives on the handle, so many small reads yield too. An executor read
-# starts it again.
+# 1 MiB, by the larger of the decoder's compressed and decoded totals, or after
+# as many chunks as the chunk streams allow source items. The count lives on
+# the handle, so many small reads yield too. Path reads yield at their executor
+# hop and are not counted.
 _INLINE_READ_BYTES_CHECKPOINT = 1024 * 1024
 _INLINE_READ_CHUNKS_CHECKPOINT = 256
 

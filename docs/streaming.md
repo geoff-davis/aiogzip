@@ -71,7 +71,11 @@ other tasks.
 File handles follow the same rule since 2.2. A read from a `fileobj` that is
 always ready, or a replay of cached input after a rewind, yields about once per
 MiB before it takes more input. Cancelling or timing out the read there loses
-no data, and the handle stays usable.
+no data, and the handle stays usable. Two cases still need `seek(0)` before you
+can read again, as they do for any other source: a cancellation while one very
+compressible chunk is being decoded, and one during a text `seek()` to a
+position other than the start or end. Data that is already decoded, such as
+lines waiting in the buffer, is consumed without yielding.
 
 ## Integrity validation
 
