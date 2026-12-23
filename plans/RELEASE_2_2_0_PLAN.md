@@ -49,7 +49,8 @@ Rules (carried over from the 2.1.0 plan):
 
 ## 2. Maintainer decisions
 
-Decided by the maintainer on 2026-12-21; D1 was extended on 2026-12-23.
+Decided by the maintainer on 2026-12-21; D1 was extended, and D6 and D7 added,
+on 2026-12-23.
 
 | ID | Decision | Outcome |
 | --- | --- | --- |
@@ -58,6 +59,8 @@ Decided by the maintainer on 2026-12-21; D1 was extended on 2026-12-23.
 | D3 | When the `ResourceWarning` (#204) fires | Always, for a handle that was opened and not closed. Python hides `ResourceWarning` by default, so only `-X dev`, `-W` or a test runner shows it, as with CPython's own unclosed-file warning. No opt-in switch. |
 | D4 | CLI limits (#230) | Both `--max-decompressed-size` and `--max-members` on `inspect` and `verify`, in one PR. |
 | D5 | Review process | As in 2.1: Codex review of each `src/` PR and a cross review of the release candidate. Docs-only and CI-only PRs need the hosted matrix alone. |
+| D6 | What a cancelled absolute text `seek()` leaves behind (N10) | The reader stays unusable until `seek(0)`, as BC11 already has it for a source that suspends. A source that cannot rewind has to be reopened. Undoing a half-finished text seek is a riskier change than the case deserves. Other reads cancelled at the new checkpoint stay usable. |
+| D7 | Data that is already decoded (N10) | Consuming it does not yield, and N10 does not cover it. A change there touches the fastest line paths; #282 tracks it. |
 
 The 2.1.0 plan's D6 still holds: `mode` is the normalized mode string, such
 as `"rb"` or `"wt"`, which the `repr()` already shows.
@@ -170,7 +173,7 @@ Acceptance:
   text reads, `seek()`, `readlines()` and rewind-cache replay from such a
   source. Tests cover each.
 - Cancellation at a new checkpoint loses no input and leaves the reader
-  usable. If that cannot be done, what it leaves behind is a decision for §2.
+  usable, except in an absolute text `seek()` (D6).
 - A ledger row and a file-state model update record the change.
 - The before/after comparison §1 requires, on both engines, in a quiet window.
 
@@ -246,6 +249,7 @@ These add no public API and gate nothing here.
   its own decision.
 - **CLI:** several paths and an `info` subcommand; not yet filed.
 - **ISA-L:** `docs/adr-isal.md` stands.
+- **Yielding while a large decoded buffer is consumed** (#282), by D7.
 - Stretch gate N05, if D1 drops it.
 
 ## 7. Risks
