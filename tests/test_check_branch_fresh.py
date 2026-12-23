@@ -88,3 +88,29 @@ def test_hanging_fetch_does_not_block(clone, tmp_path):
     assert time.monotonic() - start < 10
     assert result.returncode == 0
     assert "skipping check" in result.stderr
+
+
+def test_fetch_that_ignores_termination_does_not_block(clone, tmp_path):
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    git = bin_dir / "git"
+    # Shell builtins only, so SIGKILL leaves no child behind.
+    git.write_text("#!/bin/bash\ntrap '' TERM\nwhile :; do :; done\n")
+    git.chmod(0o755)
+    start = time.monotonic()
+    result = _check(
+        clone,
+        PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+        CHECK_BRANCH_FRESH_TIMEOUT="1",
+    )
+    assert time.monotonic() - start < 10
+    assert result.returncode == 0
+    assert "skipping check" in result.stderr
+
+
+@pytest.mark.parametrize("value", ["invalid", "0", "-1", "08", "1.5"])
+def test_bad_timeout_falls_back_to_the_default(clone, value):
+    result = _check(clone, CHECK_BRANCH_FRESH_TIMEOUT=value)
+    assert result.returncode == 0
+    assert "using 20" in result.stderr
+    assert "skipping check" not in result.stderr

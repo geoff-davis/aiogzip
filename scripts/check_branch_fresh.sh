@@ -13,6 +13,10 @@ set -u
 # Seconds to wait for the fetch. An unreachable SSH port can otherwise hold the
 # push for minutes.
 fetch_timeout=${CHECK_BRANCH_FRESH_TIMEOUT:-20}
+if ! [[ "${fetch_timeout}" =~ ^[1-9][0-9]{0,3}$ ]]; then
+    echo "check-branch-fresh: ignoring CHECK_BRANCH_FRESH_TIMEOUT='${fetch_timeout}'; using 20" >&2
+    fetch_timeout=20
+fi
 
 # `timeout` is not on macOS by default, so wait for the fetch here. Its output
 # goes to /dev/null: a leftover ssh must not keep the hook's pipes open.
@@ -21,7 +25,10 @@ bounded_fetch() {
     local pid=$! deadline=$((SECONDS + fetch_timeout))
     while kill -0 "${pid}" 2>/dev/null; do
         if [ "${SECONDS}" -ge "${deadline}" ]; then
+            # Let git clean up its lock files, but do not rely on it stopping.
             kill "${pid}" 2>/dev/null
+            sleep 1
+            kill -KILL "${pid}" 2>/dev/null
             wait "${pid}" 2>/dev/null
             return 1
         fi
