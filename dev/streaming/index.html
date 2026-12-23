@@ -1012,7 +1012,8 @@ early, explicitly close the returned async generator:</p>
 <a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>    <span class="k">await</span> <span class="n">stream</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
 </code></pre></div>
 <p>Finalization discards decoder buffers and calls <code>aclose()</code> on the source
-iterator when it provides that async-generator lifecycle method. It does not
+iterator when it provides that async-generator lifecycle method. An aiogzip
+file handle used as the source is left open for its owner to close. It does not
 promise to close an unrelated transport or resource owned by the source.</p>
 <p>Cancellation while waiting for input or codec work propagates
 <code>asyncio.CancelledError</code>, stops pulling the source, and discards decoder state.
