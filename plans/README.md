@@ -3,6 +3,13 @@
 Release plans, design records, review records and benchmark evidence. Files
 stay at the paths they were committed under; this index is the way in.
 
+## Active: 2.2.0
+
+The [2.2.0 plan](RELEASE_2_2_0_PLAN.md) (gates N01–N10) adds handle parity
+(`await open()`, `aclose()`, `mode`), a `ResourceWarning` for unclosed
+handles and CLI size and member limits, all additive, and makes file reads
+yield to the event loop (#272). The maintainer decided D1 to D5 on 2026-12-21.
+
 ## Released: 2.1.0
 
 2.1.0 was published on 2026-12-20, after 2.1.0rc1 on 2026-12-13;

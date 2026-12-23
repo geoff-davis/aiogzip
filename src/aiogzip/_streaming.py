@@ -20,6 +20,7 @@ from ._codec_async import (
     _StreamBudget,
 )
 from ._common import (
+    _source_aclose,
     _validate_bool,
     _validate_chunk_size,
     _validate_optional_positive_int,
@@ -251,8 +252,8 @@ async def _close_async_iterator(
     ordinary stream failure or the consumer's early close; any other cleanup
     failure is noted on the active failure.
     """
-    close = getattr(iterator, "aclose", None)
-    if not callable(close):
+    close = _source_aclose(iterator)
+    if close is None:
         return
     try:
         result: Any = close()

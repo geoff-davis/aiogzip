@@ -9,6 +9,8 @@ import asyncio
 import inspect
 from typing import Any, AsyncIterable, Optional, Union
 
+from ._common import _source_aclose
+
 # An item that is empty is skipped, not treated as end of input. A source
 # that yields empty items without suspending would otherwise hold the event
 # loop inside one read(), so the adapter yields after this many in a row.
@@ -207,7 +209,8 @@ class IterableReader:
 
         Calls the iterator's ``aclose()`` when it has one, so an async
         generator's cleanup runs. If iteration never started, an ``aclose()``
-        on the source itself is used. Closing again after a close that
+        on the source itself is used. An aiogzip file handle used as the
+        source is left open. Closing again after a close that
         succeeded has no effect. If the source's ``aclose()`` raises or is
         cancelled, the reader stays closed to reads, the error propagates and
         a later ``close()`` calls ``aclose()`` again.
@@ -220,8 +223,8 @@ class IterableReader:
         # Keep the source until its cleanup has succeeded, so that a failed
         # or cancelled close can be retried.
         target = self._iterator if self._iterator is not None else self._source
-        aclose = getattr(target, "aclose", None)
-        if callable(aclose):
+        aclose = _source_aclose(target)
+        if aclose is not None:
             result = aclose()
             if inspect.isawaitable(result):
                 await result

@@ -250,10 +250,6 @@ be cancelled when GitHub is short of macOS runners;
 `.github/workflows/rerun-unacquired.yml` reruns the job when that is the only
 problem in the run. If it is cancelled again, use `gh run rerun <run-id> --failed`.
 
-The Linux 3.15 leg installs uv's managed CPython 3.15.0 (`uv venv
---managed-python`, with `UV_PYTHON` pointing `uv pip install --system` at
-it), because `actions/setup-python` did not offer 3.15.0 when 3.15 was
-promoted for 2.0.0rc2. Switch it to setup-python once that offers 3.15.0.
 The informational `python-preview` job that ran 3.15 pre-releases was
 removed at the promotion; re-add one for 3.16 when setup-python offers its
 pre-releases (not a required check, `continue-on-error`, no classifier).

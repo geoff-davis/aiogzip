@@ -55,6 +55,11 @@ PR_SEEDS = tuple(range(1000)) + REGRESSION_SEEDS + SEEK_END_SEEDS + SEEK_CANCEL_
 # covers it instead (path, test function).
 TESTS = Path(__file__).resolve().parent.parent
 COVERED_ELSEWHERE = {
+    # Scenarios are replayed against b1, which refuses to enter an open handle.
+    ("lifecycle", "OPEN->enter"): (
+        "test_handle_parity.py",
+        "test_enter_open_handle_returns_it",
+    ),
     ("lifecycle", "OPENING->cleanup_raises_exception"): (
         "test_open_settlement.py",
         "test_failed_header_preserves_primary_error_when_cleanup_fails",
