@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- Writing a non-string to a text handle raises a `TypeError` that names the
+  actual type. It always said `bytes`.
+
+### Documentation
+
+- `readlines(hint)` documents that it stops when the total equals the hint,
+  where the standard library reads one more line, and `flush()` that it does
+  nothing on a handle that has not been opened.
+
 ## [2.1.0] - 2026-12-20
 
 This entry summarizes the changes from 2.0.3 for users who skipped the

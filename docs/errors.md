@@ -70,7 +70,8 @@ loop must distinguish a closed handle from an empty stream.
 
 `flush()` on a write handle that has not been opened yet (constructed but not
 entered with `async with`) returns without error: no gzip member has started,
-so there is nothing to flush.
+so there is nothing to flush. On a read handle, opened or not, `flush()` does
+nothing.
 
 ## Text decoding and encoding errors
 
