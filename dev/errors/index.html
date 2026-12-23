@@ -1136,7 +1136,8 @@ and ends, as if at end of file, instead of raising. Check <code>closed</code> fi
 loop must distinguish a closed handle from an empty stream.</p>
 <p><code>flush()</code> on a write handle that has not been opened yet (constructed but not
 entered with <code>async with</code>) returns without error: no gzip member has started,
-so there is nothing to flush.</p>
+so there is nothing to flush. On a read handle, opened or not, <code>flush()</code> does
+nothing.</p>
 <h2 id="text-decoding-and-encoding-errors">Text decoding and encoding errors</h2>
 <p>A text handle (<code>AsyncGzipTextFile</code>, or <code>aiogzip.open()</code> in a text mode)
 decodes and encodes with Python's codecs, using the handle's <code>encoding</code>

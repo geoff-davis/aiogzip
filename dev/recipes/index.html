@@ -1158,7 +1158,8 @@ line while retaining a predictable application-level working set:</p>
 equivalent to calling <code>readlines(hint)</code> in a loop. The hint (default 1 MiB)
 counts decoded characters and a batch is complete after the whole line that
 reaches it, so it is an approximate batch target rather than a strict memory
-limit. Prefer <code>async for line in f</code> when each record is handed to an
+limit. (<code>gzip.open(...).readlines(hint)</code> reads one more line when the total
+exactly equals the hint.) Prefer <code>async for line in f</code> when each record is handed to an
 asynchronous consumer and per-line backpressure is desirable.</p>
 <h2 id="writing-json-lines">Writing JSON Lines</h2>
 <p>Write records as they become available instead of building the complete file
