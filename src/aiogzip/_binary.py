@@ -52,6 +52,7 @@ from ._common import (
     _note_source,
     _parse_mode_tokens,
     _sync_result_message,
+    _type_name,
     _validate_bool,
     _validate_chunk_size,
     _validate_compresslevel,
@@ -313,7 +314,7 @@ class AsyncGzipBinaryFile:
     __slots__ = (
         "_filename",
         "_mode",
-        "_text_owner",
+        "_leak_owner",
         "_leak_label",
         "_mode_op",
         "_mode_plus",
@@ -424,10 +425,9 @@ class AsyncGzipBinaryFile:
         # _parse_mode_tokens guarantees mode_op is one of r/w/a/x here.
 
         self._filename = filename
-        # (class name, mode) of the text handle that owns this one, for the
-        # warning in __del__.
-        self._text_owner: Optional[Tuple[str, str]] = None
-        # What __del__ calls the file; built when the file opens.
+        # What __del__ reports, as plain strings built when the file opens: the
+        # class name and mode (a text handle puts its own here), and the file.
+        self._leak_owner: Tuple[str, str] = ("", "")
         self._leak_label = ""
         # The normalized form, whatever order or defaults the caller used.
         self._mode = f"{mode_op}b{'+' if plus else ''}"
@@ -588,6 +588,7 @@ class AsyncGzipBinaryFile:
             leak_label = self._describe_for_leak()
             # Publication has no suspension: only fully initialized resources
             # become reachable through the live handle.
+            self._leak_owner = (_type_name(self), self._mode)
             self._leak_label = leak_label
             self._file = resource
             self._owns_file = owns_file
@@ -677,11 +678,11 @@ class AsyncGzipBinaryFile:
         """
         filename = self._filename
         if filename is None:
-            return f"fileobj=<{type(self._external_file).__name__}>"
+            return f"fileobj=<{_type_name(self._external_file)}>"
         try:
             return f"name={os.fspath(filename)!r}"
         except Exception:
-            return f"name=<{type(filename).__name__}>"
+            return f"name=<{_type_name(filename)}>"
 
     def __del__(self, _warn: Callable[..., None] = warnings.warn) -> None:
         """Warn about a handle that was opened and dropped without ``close()``.
@@ -693,7 +694,7 @@ class AsyncGzipBinaryFile:
         """
         if getattr(self, "_file", None) is None or self._is_closed:
             return
-        owner = self._text_owner or (type(self).__name__, self._mode)
+        owner = self._leak_owner
         message = f"unclosed {owner[0]} {self._leak_label} mode={owner[1]!r}"
         if self._writing_mode:
             message += (
@@ -1835,7 +1836,8 @@ class AsyncGzipBinaryFile:
             raise RuntimeError("gzip binary file already has text observers attached")
         self._closed_observer = closed
         self._read_poison_observer = poisoned
-        self._text_owner = owner
+        if owner is not None:
+            self._leak_owner = owner
 
     def _detach_text_observers(self) -> None:
         """Drop both callbacks; idempotent, and never closes any resource."""

@@ -209,8 +209,8 @@ A writer that is dropped without `close()` leaves a truncated gzip file, because
 the end of the stream is only written by `close()`. The `ResourceWarning`
 reports this but cannot repair it: it writes nothing and closes nothing. Use
 `async with`, or `close()` in a `finally` block. A handle that was never opened,
-or whose `open()` failed, does not warn. For a `fileobj` the message gives the
-object's type instead of a name.
+or whose `open()` failed, does not warn. For a `fileobj` opened
+without a filename, the message gives the object's type instead of a name.
 
 The warning is hidden unless you ask for it, for example with `python -X dev`
 or in pytest, which shows it. To see where the handle was created, start

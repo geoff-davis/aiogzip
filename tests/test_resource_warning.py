@@ -128,6 +128,32 @@ async def test_the_finalizer_runs_no_caller_code(path, mode, kind):
     assert expected in messages[0]
 
 
+class _NamelessMeta(type):
+    @property
+    def __name__(cls):
+        raise RuntimeError("metadata unavailable")
+
+
+async def test_a_metaclass_cannot_break_open_or_the_warning(path):
+    class Source(metaclass=_NamelessMeta):
+        async def read(self, size=-1):
+            return b""
+
+    class Handle(aiogzip.AsyncGzipBinaryFile, metaclass=_NamelessMeta):
+        pass
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        f = await aiogzip.open(None, "rb", fileobj=Source())
+        del f
+        f = await Handle(str(path), "rb")
+        del f
+        gc.collect()
+    messages = [str(w.message) for w in caught if "unclosed" in str(w.message)]
+    assert "unclosed AsyncGzipBinaryFile fileobj=<Source> mode='rb'" in messages
+    assert f"unclosed Handle name={str(path)!r} mode='rb'" in messages
+
+
 async def test_a_cancelled_open_is_silent():
     entered = asyncio.Event()
 
@@ -145,6 +171,7 @@ async def test_a_cancelled_open_is_silent():
         with pytest.raises(asyncio.CancelledError):
             await task
         del f, task
+        await asyncio.sleep(0)  # the loop drops its reference to the task
         assert _collected(caught) == []
 
 
