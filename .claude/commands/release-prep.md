@@ -42,8 +42,8 @@ Prepare a new release of aiogzip. This skill handles changelog generation, versi
 
 ### 3. Update CHANGELOG.md
 
-- Replace the empty `[Unreleased]` section content with a fresh blank section.
-- Insert a new section `[<version>] - <YYYY-MM-DD>` below `[Unreleased]` with the generated/confirmed entries.
+- Move the confirmed `[Unreleased]` entries into a new `[<version>] - <YYYY-MM-DD>` section below it, and leave
+  `[Unreleased]` blank.
 
 ### 4. Bump version
 
