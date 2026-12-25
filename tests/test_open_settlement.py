@@ -173,14 +173,17 @@ async def test_failed_header_preserves_primary_error_when_cleanup_fails(
 
 @pytest.mark.parametrize("behind", [None, OSError("close failure")])
 @pytest.mark.parametrize("text", [False, True])
+@pytest.mark.parametrize(
+    "primary", [asyncio.CancelledError, KeyboardInterrupt, SystemExit]
+)
 async def test_repeated_cancellation_during_opening_cleanup_is_not_a_failure(
-    monkeypatch, text, behind
+    monkeypatch, text, behind, primary
 ):
-    """BC41: only a failure behind the repeated cancellation is noted."""
+    """BC41: only a failure behind the cleanup's cancellation is noted."""
 
     class Sink:
         async def write(self, data):
-            raise asyncio.CancelledError("original")
+            raise primary("original")
 
         async def close(self):
             raise asyncio.CancelledError("repeated") from behind
@@ -191,7 +194,7 @@ async def test_repeated_cancellation_during_opening_cleanup_is_not_a_failure(
     monkeypatch.setattr(_binary.aiofiles, "open", acquire)
     cls = AsyncGzipTextFile if text else AsyncGzipBinaryFile
     f = cls("unused.gz", "wt" if text else "wb")
-    with pytest.raises(asyncio.CancelledError, match="original") as caught:
+    with pytest.raises(primary, match="original") as caught:
         await f.open()
     assert getattr(caught.value, "__notes__", []) == (
         [f"Opening cleanup also failed: {behind!r}"] if behind else []
