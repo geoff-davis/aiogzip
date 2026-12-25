@@ -34,6 +34,9 @@ All notable changes to this project will be documented in this file.
   [Fairness](docs/streaming.md#fairness) for what a cancellation leaves behind.
 - Writing a non-string to a text handle raises a `TypeError` that names the
   actual type. It always said `bytes`.
+- When opening a file is cancelled or interrupted, a cancellation during its
+  cleanup is no longer noted as a cleanup failure. If closing the file failed,
+  the note names that error.
 
 ### Documentation
 

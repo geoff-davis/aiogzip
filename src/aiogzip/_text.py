@@ -49,6 +49,7 @@ from ._common import (
     _validate_original_filename,
     _WithAsyncBinaryWrite,
 )
+from ._opening import _settle_cleanup_failure
 
 # Keepends line splitters for the single-character terminator modes. Each match
 # consumes a run of non-terminator characters up to and including one terminator,
@@ -576,14 +577,7 @@ class AsyncGzipTextFile:
                 try:
                     await binary_file.close()
                 except BaseException as cleanup:
-                    # Outside cancellation/interrupts outrank an ordinary failure.
-                    if isinstance(failure, Exception) and not isinstance(
-                        cleanup, Exception
-                    ):
-                        if cleanup.__context__ is None:
-                            cleanup.__context__ = failure
-                        raise
-                    failure.add_note(f"Opening cleanup also failed: {cleanup!r}")
+                    _settle_cleanup_failure(failure, cleanup, "Opening")
                 raise
             binary_file._attach_text_observers(
                 closed=self._mark_binary_closed,

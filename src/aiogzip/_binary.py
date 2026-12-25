@@ -68,6 +68,8 @@ from ._opening import (
     _acquire_path,
     _initial_call,
     _initial_seekable,
+    _note_cleanup_failure,
+    _settle_cleanup_failure,
     _submit_native,
     _write_initial_header,
 )
@@ -607,14 +609,7 @@ class AsyncGzipBinaryFile:
             try:
                 await self._cleanup_failed_enter(resource, owns_file, encoder, decoder)
             except BaseException as cleanup:
-                # Outside cancellation/interrupts outrank an ordinary failure.
-                if isinstance(failure, Exception) and not isinstance(
-                    cleanup, Exception
-                ):
-                    if cleanup.__context__ is None:
-                        cleanup.__context__ = failure
-                    raise
-                failure.add_note(f"Opening cleanup also failed: {cleanup!r}")
+                _settle_cleanup_failure(failure, cleanup, "Opening")
             raise
         finally:
             self._opening = False
@@ -1922,21 +1917,9 @@ class AsyncGzipBinaryFile:
                 # cancellation so timeout/TaskGroup exit cannot leak it.
                 try:
                     await self._abort_active_call_on_exit()
-                except asyncio.CancelledError as repeated:
-                    # A repeated cancellation is not a cleanup failure, but
-                    # settlement may raise it from one (a failed native close).
-                    failure = repeated.__cause__
-                    if failure is not None and not isinstance(
-                        failure, asyncio.CancelledError
-                    ):
-                        cancellation.add_note(
-                            f"Context-exit cleanup also failed: {failure!r}"
-                        )
                 except BaseException as cleanup:
                     # The cancellation keeps precedence; record what failed.
-                    cancellation.add_note(
-                        f"Context-exit cleanup also failed: {cleanup!r}"
-                    )
+                    _note_cleanup_failure(cancellation, cleanup, "Context-exit")
                 raise
 
         try:
