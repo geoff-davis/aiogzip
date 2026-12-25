@@ -171,6 +171,56 @@ async def test_failed_header_preserves_primary_error_when_cleanup_fails(
     assert events == ["close"]
 
 
+@pytest.mark.parametrize("behind", [None, OSError("close failure")])
+@pytest.mark.parametrize("text", [False, True])
+async def test_repeated_cancellation_during_opening_cleanup_is_not_a_failure(
+    monkeypatch, text, behind
+):
+    """BC41: only a failure behind the repeated cancellation is noted."""
+
+    class Sink:
+        async def write(self, data):
+            raise asyncio.CancelledError("original")
+
+        async def close(self):
+            raise asyncio.CancelledError("repeated") from behind
+
+    async def acquire(*args, **kwargs):
+        return Sink()
+
+    monkeypatch.setattr(_binary.aiofiles, "open", acquire)
+    cls = AsyncGzipTextFile if text else AsyncGzipBinaryFile
+    f = cls("unused.gz", "wt" if text else "wb")
+    with pytest.raises(asyncio.CancelledError, match="original") as caught:
+        await f.open()
+    assert getattr(caught.value, "__notes__", []) == (
+        [f"Opening cleanup also failed: {behind!r}"] if behind else []
+    )
+
+
+@pytest.mark.parametrize("text", [False, True])
+async def test_cancellation_during_opening_cleanup_outranks_an_error(monkeypatch, text):
+    primary = OSError("header failure")
+
+    class Sink:
+        async def write(self, data):
+            raise primary
+
+        async def close(self):
+            raise asyncio.CancelledError("outside")
+
+    async def acquire(*args, **kwargs):
+        return Sink()
+
+    monkeypatch.setattr(_binary.aiofiles, "open", acquire)
+    cls = AsyncGzipTextFile if text else AsyncGzipBinaryFile
+    f = cls("unused.gz", "wt" if text else "wb")
+    with pytest.raises(asyncio.CancelledError, match="outside") as caught:
+        await f.open()
+    assert caught.value.__context__ is primary
+    assert not hasattr(primary, "__notes__")
+
+
 @pytest.mark.parametrize("text", [False, True])
 async def test_native_wrap_failure_closes_acquired_resource(
     monkeypatch, tmp_path, text
