@@ -28,6 +28,10 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- Reading a file handle over a `fileobj` whose `read()` never suspends, or
+  replaying the rewind cache, now yields to the event loop about once per MiB,
+  so other tasks make progress and the read can be cancelled or timed out. See
+  [Fairness](docs/streaming.md#fairness) for what a cancellation leaves behind.
 - Writing a non-string to a text handle raises a `TypeError` that names the
   actual type. It always said `bytes`.
 
