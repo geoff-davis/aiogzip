@@ -299,7 +299,6 @@ class AsyncGzipTextFile:
         "_filename",
         "_mode",
         "_mode_op",
-        "_mode_plus",
         "_writing_mode",
         "_chunk_size",
         "_encoding",
@@ -429,7 +428,6 @@ class AsyncGzipTextFile:
         # The normalized form, whatever order or defaults the caller used.
         self._mode = f"{mode_op}t{'+' if plus else ''}"
         self._mode_op = mode_op
-        self._mode_plus = plus
         self._writing_mode = mode_op in {"w", "a", "x"}
         _validate_compresslevel(compresslevel)
         self._chunk_size = chunk_size
@@ -788,7 +786,7 @@ class AsyncGzipTextFile:
                         trailing_cr=trailing_cr,
                         seen_newlines=seen_newlines,
                     )
-                    await self._replay_characters(chars_to_skip, strict=True)
+                    await self._replay_characters(chars_to_skip)
                 else:
                     await self._reset_to_start()
             except BaseException:
@@ -1379,20 +1377,13 @@ class AsyncGzipTextFile:
             chars_to_skip,
         )
 
-    async def _replay_characters(self, chars_to_skip: int, *, strict: bool) -> None:
+    async def _replay_characters(self, chars_to_skip: int) -> None:
         """Replay decoded text forward from a cookie origin to the target position."""
         remaining = chars_to_skip
         while remaining > 0:
             while self._buffered_text_len() == 0:
-                has_more = await self._read_chunk_and_decode()
-                if not has_more:
-                    if strict:
-                        raise OSError(
-                            "Cannot seek to invalid text cookie for this stream"
-                        )
-                    break
-            if self._buffered_text_len() == 0:
-                break
+                if not await self._read_chunk_and_decode():
+                    raise OSError("Cannot seek to invalid text cookie for this stream")
 
             take = min(remaining, self._buffered_text_len())
             self._consume_buffer(take)
@@ -1665,17 +1656,11 @@ class AsyncGzipTextFile:
             with self._read_call:
                 return await self._read_sized_reserved(size)
 
-    def _find_line_terminator(self, search_from: int = 0) -> Tuple[int, int]:
+    def _find_line_terminator(self) -> Tuple[int, int]:
         """Find position of next line terminator in the buffered text.
 
         Searches directly in ``_text_buffer`` starting from
-        ``_text_buffer_offset + search_from`` to avoid both slice copies and
-        redundant re-scanning of already-searched regions.
-
-        Args:
-            search_from: Number of characters past the buffer offset to begin
-                searching.  Callers use this after appending new data so that
-                only the freshly added portion is scanned.
+        ``_text_buffer_offset`` to avoid a slice copy.
 
         Returns:
             Tuple of (position, length) where position is relative to the current
@@ -1684,7 +1669,6 @@ class AsyncGzipTextFile:
         """
         buf = self._text_buffer
         buf_end = len(buf)
-        search_start = self._text_buffer_offset + search_from
         base = self._text_buffer_offset
         bf = self._binary_file
         if bf is None:
@@ -1692,8 +1676,8 @@ class AsyncGzipTextFile:
             raise ValueError("File not opened. Call await open() or use async with.")
 
         if self._newline is None or self._newline == "":
-            pos_n = buf.find("\n", search_start)
-            pos_r = buf.find("\r", search_start)
+            pos_n = buf.find("\n", base)
+            pos_r = buf.find("\r", base)
 
             if pos_n == -1 and pos_r == -1:
                 return (-1, 0)
@@ -1716,16 +1700,16 @@ class AsyncGzipTextFile:
                 return (rel_pos, cr_length)
             return (pos_n - base, 1)
         elif self._newline == "\n":
-            pos = buf.find("\n", search_start)
+            pos = buf.find("\n", base)
             return (pos - base, 1) if pos != -1 else (-1, 0)
         elif self._newline == "\r":
-            pos = buf.find("\r", search_start)
+            pos = buf.find("\r", base)
             return (pos - base, 1) if pos != -1 else (-1, 0)
         elif self._newline == "\r\n":
-            pos = buf.find("\r\n", search_start)
+            pos = buf.find("\r\n", base)
             return (pos - base, 2) if pos != -1 else (-1, 0)
         else:
-            pos = buf.find("\n", search_start)
+            pos = buf.find("\n", base)
             return (pos - base, 1) if pos != -1 else (-1, 0)
 
     def _apply_newline_decoding(self, text: str) -> str:
@@ -2058,17 +2042,12 @@ class AsyncGzipTextFile:
                 raise StopAsyncIteration
             return refilled
 
-        search_from = 0
-        while True:
-            pos, length = self._find_line_terminator(search_from)
-            if pos != -1:
-                return self._consume_buffer(pos + length)
-
-            # Track how far we've scanned before reading more data.
-            # Back up 1 char in case a \r at the boundary pairs with a new \n.
-            buf_len = len(self._text_buffer) - self._text_buffer_offset
-            with self._read_call:
-                return await self._anext_buffered_reserved(buf_len)
+        pos, length = self._find_line_terminator()
+        if pos != -1:
+            return self._consume_buffer(pos + length)
+        buf_len = len(self._text_buffer) - self._text_buffer_offset
+        with self._read_call:
+            return await self._anext_buffered_reserved(buf_len)
 
     async def _anext_buffered_reserved(self, buf_len: int) -> str:
         """Finish generic-newline iteration under the text reservation."""
@@ -2138,7 +2117,7 @@ class AsyncGzipTextFile:
         # Keep the bounded hot path inline: this avoids a helper frame and
         # computes the buffered length only once before a refill.
         # Parity: tests/test_parity_text_inline.py (T5)
-        pos, length = self._find_line_terminator(0)
+        pos, length = self._find_line_terminator()
         if pos != -1:
             end = pos + length
             if limit != -1 and end > limit:
@@ -2152,7 +2131,7 @@ class AsyncGzipTextFile:
 
     def _take_buffered_line(self, limit: int) -> Optional[str]:
         """Consume a complete or explicitly bounded line already in memory."""
-        pos, length = self._find_line_terminator(0)
+        pos, length = self._find_line_terminator()
         if pos != -1:
             end = pos + length
             if limit != -1 and end > limit:

@@ -81,11 +81,11 @@ as `"rb"` or `"wt"`, which the `repr()` already shows.
 | N09 | Publication | |
 
 - [x] N01
-- [ ] N02
-- [ ] N03
-- [ ] N04
+- [x] N02
+- [x] N03
+- [x] N04
 - [ ] N05 (stretch)
-- [ ] N10
+- [x] N10
 - [ ] N06
 - [ ] N07
 - [ ] N08
@@ -94,6 +94,12 @@ as `"rb"` or `"wt"`, which the `repr()` already shows.
 Where each gate closed:
 
 - N01: D1 to D5 decided on 2026-12-21.
+- N02: #203, merged as #280.
+- N03: #204, merged as #281.
+- N04: #230, merged as #277.
+- N10: #272, merged as #283 on 2026-12-25 after the comparison on both
+  engines, which its description records: at most 3.3% slower, on in-memory
+  reads of incompressible data.
 
 ### Order
 
@@ -154,9 +160,11 @@ Acceptance:
 
 ### N05: stretch
 
-- **#213:** dead code and the shared cleanup helper at any time. Hot-path
-  items only with the comparison §1 requires, and not between N06 and N09,
-  so N07 measures only the release's own changes.
+- **#213, in 2.2:** the dead code, and the cleanup helper on the paths that
+  still write its rule out by hand. `_engine._normalized_retained` stays: it
+  protects member data if an engine ever reports leftover input differently.
+- **#213, after 2.2:** the module moves, which fit best with #211, and the
+  hot-path duplicates, each of which needs its own comparison.
 - **#247:** find what costs the 0.1 ms on a compressible 8 MiB `read(-1)`
   on zlib-ng. Fix it if the fix is local and measured; otherwise record the
   cause and the decision on the issue and close it.
@@ -250,7 +258,7 @@ These add no public API and gate nothing here.
 - **CLI:** several paths and an `info` subcommand; not yet filed.
 - **ISA-L:** `docs/adr-isal.md` stands.
 - **Yielding while a large decoded buffer is consumed** (#282), by D7.
-- Stretch gate N05, if D1 drops it.
+- **The module moves and hot-path duplicates of #213,** by the N05 split.
 
 ## 7. Risks
 

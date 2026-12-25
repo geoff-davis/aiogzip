@@ -191,7 +191,7 @@ async def test_cookie_seek_whose_replay_fails_after_a_rewind_refuses_reads(
         cookie = await f.tell()
         await _read_lines(f, 10)
 
-        async def fail(self, chars_to_skip, *, strict):
+        async def fail(self, chars_to_skip):
             raise OSError("injected replay failure")
 
         monkeypatch.setattr(AsyncGzipTextFile, "_replay_characters", fail)
@@ -234,7 +234,7 @@ async def test_reanchored_cookie_seek_that_consumed_nothing_is_rolled_back(
         def cookie_at_cursor(self, cookie):
             return (position, (b"", 0), False, 0, 5)
 
-        async def fail(self, chars_to_skip, *, strict):
+        async def fail(self, chars_to_skip):
             assert self._text_buffer == ""  # re-anchored before the failure
             raise OSError("injected replay failure")
 
@@ -450,7 +450,7 @@ async def test_drained_cookie_seek_failure_restores_real_decoder_state(
             seen["decoder"] |= state[0][0] != b""
             seen["trailing_cr"] |= state[2]
 
-            async def fail(self, chars_to_skip, *, strict):
+            async def fail(self, chars_to_skip):
                 raise OSError("injected replay failure")
 
             monkeypatch.setattr(AsyncGzipTextFile, "_replay_characters", fail)
