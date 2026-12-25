@@ -968,6 +968,16 @@ single large synchronous step can still hold the loop for its duration;
 large codec steps run in an executor. Your own consumer code runs between
 checkpoints, so slow synchronous work in an <code>async for</code> body still delays
 other tasks.</p>
+<p>File handles follow the same rule since 2.2. A read from a <code>fileobj</code> that is
+always ready, or a replay of cached input after a rewind, yields about once per
+MiB before it takes more input. Cancelling or timing out the read there loses
+no data, and the handle stays usable. Two cases still need <code>seek(0)</code> before you
+can read again, as they do for any other source: a cancellation while one very
+compressible chunk is being decoded, and one during a text <code>seek()</code> to a
+position other than the start or end. A source that
+can no longer be rewound has to be reopened instead.</p>
+<p>Data that is already decoded, such as lines waiting in the buffer, is consumed
+without yielding.</p>
 <h2 id="integrity-validation">Integrity validation</h2>
 <blockquote>
 <p><strong>Warning — exhaust the iterator to establish integrity.</strong> Decompression
