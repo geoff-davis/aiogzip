@@ -322,7 +322,6 @@ class AsyncGzipBinaryFile:
         "_inline_read_out_mark",
         "_inline_read_chunks",
         "_mode_op",
-        "_mode_plus",
         "_writing_mode",
         "_chunk_size",
         "_compresslevel",
@@ -442,7 +441,6 @@ class AsyncGzipBinaryFile:
         # The normalized form, whatever order or defaults the caller used.
         self._mode = f"{mode_op}b{'+' if plus else ''}"
         self._mode_op = mode_op
-        self._mode_plus = plus
         self._writing_mode = mode_op in {"w", "a", "x"}
         _validate_compresslevel(compresslevel)
         self._fast_compress = validated_fast_compress
