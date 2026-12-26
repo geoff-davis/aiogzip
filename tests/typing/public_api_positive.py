@@ -119,7 +119,9 @@ async def handle_parity_contract() -> None:
     assert_type(await binary.aclose(), None)
     async with await aiogzip.open(path, "rt") as text:
         assert_type(text, aiogzip.AsyncGzipTextFile)
+        assert_type(text.mode, str)
         assert_type(await text.read(), str)
+        assert_type(await text.aclose(), None)
     async with contextlib.aclosing(await aiogzip.open(path, "rt")) as closing:
         assert_type(closing, aiogzip.AsyncGzipTextFile)
 

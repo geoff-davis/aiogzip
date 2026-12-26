@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import gzip
 import hashlib
 import importlib.metadata
@@ -90,12 +91,67 @@ def test_current_manifest_contains_each_baseline_unaltered(line):
     assert _removed_or_altered(baseline, current, "api") == []
 
 
+# Written in aiogzip but not part of the contract's member lists: constructors
+# are recorded separately, and the synchronous protocols only raise a TypeError.
+_UNLISTED_SPECIAL_METHODS = {
+    "__init__",
+    "__repr__",
+    "__del__",
+    "__enter__",
+    "__exit__",
+    "__iter__",
+    # Python 3.14 compiles class annotations into a function.
+    "__annotate_func__",
+}
+
+
+def _public_members(cls: type) -> set[str]:
+    """Public names, and the special methods written in aiogzip's source."""
+    members = {name for name in dir(cls) if not name.startswith("_")}
+    for base in cls.__mro__:
+        for name, value in vars(base).items():
+            code = getattr(value, "__code__", None)
+            if (
+                name.startswith("__")
+                and code is not None
+                and Path(code.co_filename).parent == Path(aiogzip.__file__).parent
+            ):
+                members.add(name)
+    return members
+
+
+def _unrecorded_members() -> dict[str, set[str]]:
+    module = _capture_module()
+    recorded = {name: set(names) for name, names in module._CLASS_MEMBERS.items()}
+    for name in module._DATACLASSES:
+        fields = {field.name for field in dataclasses.fields(getattr(aiogzip, name))}
+        recorded[name] = recorded.get(name, set()) | fields
+    for name, names in module._PROTOCOLS.items():
+        recorded[name] = set(names)
+    allowed = _CLASS_CONSTANTS | _UNLISTED_SPECIAL_METHODS
+    missing = {
+        name: _public_members(getattr(aiogzip, name)) - names - allowed
+        for name, names in recorded.items()
+    }
+    return {name: names for name, names in missing.items() if names}
+
+
 def test_every_public_member_is_in_the_contract():
     """The capture lists members by hand, so a new one is easy to miss."""
-    for name, members in _capture_module()._CLASS_MEMBERS.items():
-        public = {a for a in dir(getattr(aiogzip, name)) if not a.startswith("_")}
-        assert public - set(members) - _CLASS_CONSTANTS == set(), name
+    assert _unrecorded_members() == {}
     assert isinstance(aiogzip.AsyncGzipBinaryFile.DEFAULT_CHUNK_SIZE, int)
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["AsyncGzipTextFile", "GzipDecoder", "GzipInfo", "EngineInfo", "WithAsyncRead"],
+)
+@pytest.mark.parametrize("member", ["added", "__added__"])
+def test_an_unrecorded_member_is_reported(monkeypatch, name, member):
+    # Any function from aiogzip's source will do as the added method.
+    method = aiogzip.AsyncGzipBinaryFile.close
+    monkeypatch.setattr(getattr(aiogzip, name), member, method, raising=False)
+    assert _unrecorded_members() == {name: {member}}
 
 
 def test_baseline_comparison_reports_removals_and_changes():
