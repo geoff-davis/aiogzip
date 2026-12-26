@@ -123,7 +123,7 @@ runs:
           --artifact-kind "$ARTIFACT_KIND" \
           --repository-root "$GITHUB_WORKSPACE" \
           --api-script "$GITHUB_WORKSPACE/scripts/capture_public_api.py" \
-          --api-manifest "$GITHUB_WORKSPACE/tests/data/public_api_2_1.json" \
+          --api-manifest "$GITHUB_WORKSPACE/tests/data/public_api_2_2.json" \
           --report-output "$EVIDENCE_DIR/artifact-report.json"
 
     - name: Run maintained example success and failure scenarios
