@@ -4,7 +4,7 @@ aiogzip 2.x is a stable release line, and aiogzip follows
 [semantic versioning](https://semver.org/) for its documented public API,
 defined below, from 2.0.0 on. The API that 2.0 shipped has been frozen since
 `2.0.0b1`. A name or parameter added in a later minor release is covered from
-that release: the 2.1 additions from 2.1.0.
+that release: the 2.1 additions from 2.1.0, and the 2.2 additions from 2.2.0.
 
 ## Versioning
 

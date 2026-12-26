@@ -23,7 +23,7 @@ import aiogzip
 import aiogzip.codec
 
 SCHEMA_VERSION = 1
-DEFAULT_MANIFEST = Path("tests/data/public_api_2_1.json")
+DEFAULT_MANIFEST = Path("tests/data/public_api_2_2.json")
 
 _FUNCTIONS = (
     "AsyncGzipFile",
@@ -51,6 +51,7 @@ _CLASS_MEMBERS = {
         "seek",
         "raw",
         "name",
+        "mode",
         "closed",
         "mtime",
         "fileno",
@@ -74,6 +75,8 @@ _CLASS_MEMBERS = {
         "read",
         "flush",
         "close",
+        "aclose",
+        "__await__",
         "__aenter__",
         "__aexit__",
         "__aiter__",
@@ -89,6 +92,7 @@ _CLASS_MEMBERS = {
         "truncate",
         "raw",
         "name",
+        "mode",
         "closed",
         "encoding",
         "errors",
@@ -106,6 +110,8 @@ _CLASS_MEMBERS = {
         "writelines",
         "flush",
         "close",
+        "aclose",
+        "__await__",
         "__aenter__",
         "__aexit__",
         "__aiter__",
@@ -359,7 +365,7 @@ def capture() -> dict[str, object]:
     return {
         "schema_version": SCHEMA_VERSION,
         "package": "aiogzip",
-        "release_line": "2.1",
+        "release_line": "2.2",
         "modules": {
             "aiogzip": {"exports": _exports(aiogzip)},
             "aiogzip.codec": {"exports": _exports(aiogzip.codec)},

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import gzip
 import hashlib
 import importlib.metadata
@@ -17,11 +18,24 @@ import aiogzip
 
 ROOT = Path(__file__).parents[1]
 SCRIPT = ROOT / "scripts" / "capture_public_api.py"
-MANIFEST = ROOT / "tests" / "data" / "public_api_2_1.json"
-BASELINE = ROOT / "tests" / "data" / "public_api_2_0.json"
-# The frozen 2.0 contract as released. A later line adds to it and never
-# edits it.
-BASELINE_SHA256 = "e0168ae90bf4f265da9255a6d0bfc3e27cf6f0282861ac6c5f253da67e9d8951"
+MANIFEST = ROOT / "tests" / "data" / "public_api_2_2.json"
+# The frozen contracts of the earlier lines, as released. A later line adds to
+# them and never edits them.
+BASELINES = {
+    "2.0": "e0168ae90bf4f265da9255a6d0bfc3e27cf6f0282861ac6c5f253da67e9d8951",
+    "2.1": "14216fa155dafcb48dfc566444d0cf4fe8e101f1683350a94f049912e6988067",
+}
+# Class constants, which the manifest does not record. Their values may change;
+# docs/api.md names DEFAULT_CHUNK_SIZE, so that one has to stay.
+_CLASS_CONSTANTS = {
+    "BUFFER_COMPACTION_THRESHOLD",
+    "DEFAULT_BATCH_HINT",
+    "DEFAULT_CHUNK_SIZE",
+}
+
+
+def _baseline_path(line: str) -> Path:
+    return ROOT / "tests" / "data" / f"public_api_{line.replace('.', '_')}.json"
 
 
 def _removed_or_altered(baseline: object, current: object, path: str) -> list[str]:
@@ -29,9 +43,9 @@ def _removed_or_altered(baseline: object, current: object, path: str) -> list[st
 
     A mapping may gain keys, and an export list and the list of stable
     message prefixes may gain entries. A signature may gain parameters, as
-    ``docs/stability.md`` allows a minor release to, only where no 2.0 call
-    can tell: after every 2.0 parameter, each with a default. Everything
-    else, down to each 2.0 parameter of each signature, must be equal.
+    ``docs/stability.md`` allows a minor release to, only where no older call
+    can tell: after every older parameter, each with a default. Everything
+    else, down to each older parameter of each signature, must be equal.
     """
     if isinstance(baseline, dict):
         if not isinstance(current, dict):
@@ -61,19 +75,83 @@ def _removed_or_altered(baseline: object, current: object, path: str) -> list[st
     return [] if baseline == current else [path]
 
 
-def test_frozen_2_0_baseline_is_unchanged():
+@pytest.mark.parametrize("line", BASELINES)
+def test_frozen_baseline_is_unchanged(line):
     # A Windows checkout may convert line endings; the content is what counts.
-    content = BASELINE.read_bytes().replace(b"\r\n", b"\n")
-    digest = hashlib.sha256(content).hexdigest()
-    assert digest == BASELINE_SHA256
+    content = _baseline_path(line).read_bytes().replace(b"\r\n", b"\n")
+    assert hashlib.sha256(content).hexdigest() == BASELINES[line]
 
 
-def test_current_manifest_contains_the_2_0_contract_unaltered():
-    baseline = json.loads(BASELINE.read_text(encoding="utf-8"))
+@pytest.mark.parametrize("line", BASELINES)
+def test_current_manifest_contains_each_baseline_unaltered(line):
+    baseline = json.loads(_baseline_path(line).read_text(encoding="utf-8"))
     current = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    assert baseline.pop("release_line") == "2.0"
-    assert current.pop("release_line") == "2.1"
+    assert baseline.pop("release_line") == line
+    assert current.pop("release_line") == "2.2"
     assert _removed_or_altered(baseline, current, "api") == []
+
+
+# Written in aiogzip but not part of the contract's member lists: constructors
+# are recorded separately, and the synchronous protocols only raise a TypeError.
+_UNLISTED_SPECIAL_METHODS = {
+    "__init__",
+    "__repr__",
+    "__del__",
+    "__enter__",
+    "__exit__",
+    "__iter__",
+    # Python 3.14 compiles class annotations into a function.
+    "__annotate_func__",
+}
+
+
+def _public_members(cls: type) -> set[str]:
+    """Public names, and the special methods written in aiogzip's source."""
+    members = {name for name in dir(cls) if not name.startswith("_")}
+    for base in cls.__mro__:
+        for name, value in vars(base).items():
+            code = getattr(value, "__code__", None)
+            if (
+                name.startswith("__")
+                and code is not None
+                and Path(code.co_filename).parent == Path(aiogzip.__file__).parent
+            ):
+                members.add(name)
+    return members
+
+
+def _unrecorded_members() -> dict[str, set[str]]:
+    module = _capture_module()
+    recorded = {name: set(names) for name, names in module._CLASS_MEMBERS.items()}
+    for name in module._DATACLASSES:
+        fields = {field.name for field in dataclasses.fields(getattr(aiogzip, name))}
+        recorded[name] = recorded.get(name, set()) | fields
+    for name, names in module._PROTOCOLS.items():
+        recorded[name] = set(names)
+    allowed = _CLASS_CONSTANTS | _UNLISTED_SPECIAL_METHODS
+    missing = {
+        name: _public_members(getattr(aiogzip, name)) - names - allowed
+        for name, names in recorded.items()
+    }
+    return {name: names for name, names in missing.items() if names}
+
+
+def test_every_public_member_is_in_the_contract():
+    """The capture lists members by hand, so a new one is easy to miss."""
+    assert _unrecorded_members() == {}
+    assert isinstance(aiogzip.AsyncGzipBinaryFile.DEFAULT_CHUNK_SIZE, int)
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["AsyncGzipTextFile", "GzipDecoder", "GzipInfo", "EngineInfo", "WithAsyncRead"],
+)
+@pytest.mark.parametrize("member", ["added", "__added__"])
+def test_an_unrecorded_member_is_reported(monkeypatch, name, member):
+    # Any function from aiogzip's source will do as the added method.
+    method = aiogzip.AsyncGzipBinaryFile.close
+    monkeypatch.setattr(getattr(aiogzip, name), member, method, raising=False)
+    assert _unrecorded_members() == {name: {member}}
 
 
 def test_baseline_comparison_reports_removals_and_changes():
