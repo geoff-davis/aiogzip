@@ -112,9 +112,14 @@ def _source_aclose(source: Any) -> Any:
 
 
 def _type_name(obj: object) -> str:
-    """Return the name of ``obj``'s type without running a metaclass's code."""
+    """Return the name of ``obj``'s type without running the type's own code.
+
+    A metaclass can override ``__name__``, and a class can be named with a
+    ``str`` subclass, so the name is read past the first and copied from the
+    second.
+    """
     name: str = vars(type)["__name__"].__get__(type(obj))
-    return name
+    return str.__str__(name)
 
 
 def _format_file_repr(obj: Any) -> str:

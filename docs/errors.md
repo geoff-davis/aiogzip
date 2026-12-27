@@ -71,7 +71,8 @@ loop must distinguish a closed handle from an empty stream.
 `flush()` on a write handle that has not been opened yet (constructed but not
 entered with `async with`) returns without error: no gzip member has started,
 so there is nothing to flush. On a read handle, opened or not, `flush()` does
-nothing.
+nothing, though it raises `ConcurrentOperationError` while another task is
+reading, like any other overlapping call.
 
 ## Text decoding and encoding errors
 
@@ -414,8 +415,21 @@ After the recovery buffer is empty, later reads raise the same terminal
 `OSError` instead of returning clean EOF. An absolute `seek(0)` can rebuild the
 decoder only when the source can rewind (directly or through its replay cache).
 Close and recreate a non-rewindable source. Decompression-limit failures,
-cancellation, and unexpected internal failures poison the reader without
-automatically enabling the integrity-failure salvage path.
+cancellation while a chunk is being decoded, and unexpected internal failures
+poison the reader without automatically enabling the integrity-failure salvage
+path.
+
+What a cancelled read leaves behind depends on where the cancellation lands:
+
+- **Between chunks**, where a file read yields to the event loop
+  ([Fairness](streaming.md#fairness)): no input is lost and the reader stays
+  usable.
+- **While the source is being read:** see
+  [Source failures and cancellation](recipes.md#source-failures-and-cancellation).
+- **While a chunk is being decoded:** the reader is poisoned until `seek(0)`.
+
+An absolute text `seek()` is the exception to the first case, as described
+below.
 
 For text readers, the only guaranteed recovery is calling `seek(0)` directly.
 A cookie saved with `tell()` before the failure is not a recovery point:

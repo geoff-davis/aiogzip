@@ -278,11 +278,13 @@ Cancellation can therefore wait for blocked native I/O.
 
 Other custom sources must finish all source access before `read()` or `seek()`
 returns or raises, including cancellation. They must not leave hidden background
-work accessing the source. After an error or cancellation, the gzip reader becomes
-broken unless an unchanged, trustworthy synchronous `tell()` proves that no input
+work accessing the source. After an error or cancellation inside the source's own
+`read()` or `seek()`, the gzip reader becomes broken unless an unchanged, trustworthy synchronous `tell()` proves that no input
 was consumed. That cursor must account for consumption even when the method raises;
 a success-only byte counter does not establish safe retry. Async `tell()` methods
-do not provide this checkpoint.
+do not provide this checkpoint. A cancellation that lands between source reads,
+where the gzip reader itself [yields](streaming.md#fairness), consumes nothing and
+needs no `tell()`.
 
 The custom-source checkpoint calls synchronous `tell()` once before each physical
 read (and seek), plus once after a failure when a valid initial checkpoint exists.
@@ -519,7 +521,8 @@ Await `open()` before sharing a gzip handle with other tasks. A concurrent
 `ConcurrentOperationError`. Cancellation of a path-backed open waits for native
 acquisition and cleanup; it cannot abandon a file that the executor opens later.
 A handle becomes available only after its codec and initial header or seekability
-probe are ready. Ordinary repeated close and already-open errors are unchanged.
+probe are ready. Closing a handle again does nothing. Calling `open()` on a handle
+that is already open raises `ValueError`, but `async with` accepts one.
 
 An external file object remains caller-owned if opening fails, preserving failed-open
 retry behavior. After opening succeeds, `closefd` controls whether closing the gzip
@@ -583,7 +586,8 @@ $ python -m aiogzip inspect --json data.gz
 - `verify` reports whether the file is valid.
 - `inspect` also lists each member's offset, sizes, `mtime`, original
   filename, comment and CRC.
-- `--json` prints one JSON object for scripts.
+- `--json` prints one JSON object for scripts, for a failed scan too. A mistake in
+  the arguments is still reported as plain text.
 - `--max-decompressed-size BYTES` and `--max-members COUNT` stop the scan when
   the file goes past either limit. Neither is limited by default, so set both
   for a file you do not trust:
