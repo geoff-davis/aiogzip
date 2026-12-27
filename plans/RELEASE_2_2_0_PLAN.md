@@ -84,10 +84,10 @@ as `"rb"` or `"wt"`, which the `repr()` already shows.
 - [x] N02
 - [x] N03
 - [x] N04
-- [ ] N05 (stretch)
+- [x] N05 (stretch)
 - [x] N10
-- [ ] N06
-- [ ] N07
+- [x] N06
+- [x] N07
 - [ ] N08
 - [ ] N09
 
@@ -100,6 +100,13 @@ Where each gate closed:
 - N10: #272, merged as #283 on 2026-12-25 after the comparison on both
   engines, which its description records: at most 3.3% slower, on in-memory
   reads of incompressible data.
+- N05: the 2.2 part of #213, merged as #285 and #286; the rest of #213 stays
+  open for a later release. #247 closed on 2026-12-27 as an accepted cost.
+- N06: merged as #287 on 2026-12-26. A public name added or renamed after
+  this reopens the gate.
+- N07: the [performance check](benchmarks/v2.2.0-n07-performance-check.md) of
+  2026-12-27. The maintainer accepted the one confirmed cost above 5%: 0.4 µs
+  to open and close a tiny in-memory file.
 
 ### Order
 
