@@ -1171,7 +1171,8 @@ loop must distinguish a closed handle from an empty stream.</p>
 <p><code>flush()</code> on a write handle that has not been opened yet (constructed but not
 entered with <code>async with</code>) returns without error: no gzip member has started,
 so there is nothing to flush. On a read handle, opened or not, <code>flush()</code> does
-nothing.</p>
+nothing, though it raises <code>ConcurrentOperationError</code> while another task is
+reading, like any other overlapping call.</p>
 <h2 id="text-decoding-and-encoding-errors">Text decoding and encoding errors</h2>
 <p>A text handle (<code>AsyncGzipTextFile</code>, or <code>aiogzip.open()</code> in a text mode)
 decodes and encodes with Python's codecs, using the handle's <code>encoding</code>
@@ -1486,8 +1487,20 @@ records validate only the completed prefix, not the full concatenated stream.</p
 <code>OSError</code> instead of returning clean EOF. An absolute <code>seek(0)</code> can rebuild the
 decoder only when the source can rewind (directly or through its replay cache).
 Close and recreate a non-rewindable source. Decompression-limit failures,
-cancellation, and unexpected internal failures poison the reader without
-automatically enabling the integrity-failure salvage path.</p>
+cancellation while a chunk is being decoded, and unexpected internal failures
+poison the reader without automatically enabling the integrity-failure salvage
+path.</p>
+<p>What a cancelled read leaves behind depends on where the cancellation lands:</p>
+<ul>
+<li><strong>Between chunks</strong>, where a file read yields to the event loop
+  (<a href="../streaming/#fairness">Fairness</a>): no input is lost and the reader stays
+  usable.</li>
+<li><strong>While the source is being read:</strong> see
+  <a href="../recipes/#source-failures-and-cancellation">Source failures and cancellation</a>.</li>
+<li><strong>While a chunk is being decoded:</strong> the reader is poisoned until <code>seek(0)</code>.</li>
+</ul>
+<p>An absolute text <code>seek()</code> is the exception to the first case, as described
+below.</p>
 <p>For text readers, the only guaranteed recovery is calling <code>seek(0)</code> directly.
 A cookie saved with <code>tell()</code> before the failure is not a recovery point:
 <code>seek(cookie)</code> may raise the same terminal <code>OSError</code> instead of rewinding. Call

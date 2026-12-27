@@ -1345,11 +1345,13 @@ its next read, so cancellation cannot silently skip part of the compressed strea
 Cancellation can therefore wait for blocked native I/O.</p>
 <p>Other custom sources must finish all source access before <code>read()</code> or <code>seek()</code>
 returns or raises, including cancellation. They must not leave hidden background
-work accessing the source. After an error or cancellation, the gzip reader becomes
-broken unless an unchanged, trustworthy synchronous <code>tell()</code> proves that no input
+work accessing the source. After an error or cancellation inside the source's own
+<code>read()</code> or <code>seek()</code>, the gzip reader becomes broken unless an unchanged, trustworthy synchronous <code>tell()</code> proves that no input
 was consumed. That cursor must account for consumption even when the method raises;
 a success-only byte counter does not establish safe retry. Async <code>tell()</code> methods
-do not provide this checkpoint.</p>
+do not provide this checkpoint. A cancellation that lands between source reads,
+where the gzip reader itself <a href="../streaming/#fairness">yields</a>, consumes nothing and
+needs no <code>tell()</code>.</p>
 <p>The custom-source checkpoint calls synchronous <code>tell()</code> once before each physical
 read (and seek), plus once after a failure when a valid initial checkpoint exists.
 These are new calls into source code: <code>tell()</code> must be observational and inexpensive.
@@ -1547,7 +1549,8 @@ async filesystems (e.g. <code>s3fs</code>):</p>
 <code>ConcurrentOperationError</code>. Cancellation of a path-backed open waits for native
 acquisition and cleanup; it cannot abandon a file that the executor opens later.
 A handle becomes available only after its codec and initial header or seekability
-probe are ready. Ordinary repeated close and already-open errors are unchanged.</p>
+probe are ready. Closing a handle again does nothing. Calling <code>open()</code> on a handle
+that is already open raises <code>ValueError</code>, but <code>async with</code> accepts one.</p>
 <p>An external file object remains caller-owned if opening fails, preserving failed-open
 retry behavior. After opening succeeds, <code>closefd</code> controls whether closing the gzip
 handle also closes that object. Custom async sources/sinks must finish their resource
@@ -1597,7 +1600,8 @@ size.</p>
 <li><code>verify</code> reports whether the file is valid.</li>
 <li><code>inspect</code> also lists each member's offset, sizes, <code>mtime</code>, original
   filename, comment and CRC.</li>
-<li><code>--json</code> prints one JSON object for scripts.</li>
+<li><code>--json</code> prints one JSON object for scripts, for a failed scan too. A mistake in
+  the arguments is still reported as plain text.</li>
 <li><code>--max-decompressed-size BYTES</code> and <code>--max-members COUNT</code> stop the scan when
   the file goes past either limit. Neither is limited by default, so set both
   for a file you do not trust:</li>
