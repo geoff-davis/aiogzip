@@ -4,15 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.2.0rc1] - 2026-12-27
+
 ### Added
 
 - `--max-decompressed-size` and `--max-members` for `python -m aiogzip inspect`
   and `verify`. The command exits with status 3 when the file passes a limit;
-  status 1 still means an invalid or unreadable file.
+  status 1 still means an invalid or unreadable file. (#230)
 - `await aiogzip.open(...)` opens the file and returns the handle, and `async
   with await aiogzip.open(...)` works. Both handle classes also have
   `aclose()`, an alias of `close()` for `contextlib.aclosing()`, and a
   read-only `mode` attribute, a normalized string such as `"rb"` or `"wt"`.
+  (#203)
 
 ### Changed
 
@@ -20,9 +23,9 @@ All notable changes to this project will be documented in this file.
   `ResourceWarning` naming the class, file and mode, and says the output is
   incomplete for a writer. Python hides this warning by default. **If your
   tests turn warnings into errors, a handle they never close is now reported:**
-  close it, or use `async with`.
+  close it, or use `async with`. (#204)
 - `async with` accepts a handle that is already open, where it raised
-  `ValueError`. Calling `open()` twice still raises.
+  `ValueError`. Calling `open()` twice still raises. (#203)
 - The `repr()` of a handle shows the normalized mode: a file opened with `"r"`
   shows `mode='rb'`.
 
@@ -32,11 +35,12 @@ All notable changes to this project will be documented in this file.
   replaying the rewind cache, now yields to the event loop about once per MiB,
   so other tasks make progress and the read can be cancelled or timed out. See
   [Fairness](docs/streaming.md#fairness) for what a cancellation leaves behind.
+  (#272)
 - Writing a non-string to a text handle raises a `TypeError` that names the
   actual type. It always said `bytes`.
 - When opening a file is cancelled or interrupted, a cancellation during its
   cleanup is no longer noted as a cleanup failure. If closing the file failed,
-  the note names that error.
+  the note names that error. (#213)
 
 ### Documentation
 
