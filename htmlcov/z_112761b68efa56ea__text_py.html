@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Coverage for src/aiogzip/_text.py: 95.61%</title>
+    <title>Coverage for src/aiogzip/_text.py: 95.66%</title>
     <link rel="icon" sizes="32x32" href="favicon_32_cb_c827f16f.png">
     <link rel="stylesheet" href="style_cb_4667309f.css" type="text/css">
     <script src="coverage_html_cb_54cfdca1.js" defer></script>
@@ -12,7 +12,7 @@
     <div class="content">
         <h1>
             <span class="text">Coverage for </span><b>src<span class="sep">/</span>aiogzip<span class="sep">/</span>_text.py</b>:
-            <span class="pc_cov">95.61%</span>
+            <span class="pc_cov">95.66%</span>
         </h1>
         <aside id="help_panel_wrapper">
             <input id="help_panel_state" type="checkbox">
@@ -59,7 +59,7 @@
             <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">1184<span class="text"> run</span></button>
             <button type="button" class="mis show_mis button_toggle_mis" value="mis" data-shortcut="m" title="Toggle lines missing">35<span class="text"> missing</span></button>
             <button type="button" class="exc show_exc button_toggle_exc" value="exc" data-shortcut="x" title="Toggle lines excluded">2<span class="text"> excluded</span></button>
-            <button type="button" class="par run show_par button_toggle_par" value="par" data-shortcut="p" title="Toggle lines partially run">32<span class="text"> partial</span></button>
+            <button type="button" class="par run show_par button_toggle_par" value="par" data-shortcut="p" title="Toggle lines partially run">31<span class="text"> partial</span></button>
         </h2>
         <p class="text">
             <a id="prevFileLink" class="nav" href="z_112761b68efa56ea__streaming_py.html">&#xab; prev</a> &nbsp; &nbsp;
@@ -67,7 +67,7 @@
             <a id="nextFileLink" class="nav" href="z_112761b68efa56ea_codec_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-27 13:20 +0000
+            created at 2026-12-27 16:54 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -1109,7 +1109,7 @@
     <p class="run"><span class="n"><a id="t1025" href="#t1025">1025</a></span><span class="t">            <span class="key">raise</span> <span class="nam">ValueError</span><span class="op">(</span><span class="str">&quot;File not opened. Call await open() or use async with.&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t1026" href="#t1026">1026</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t1027" href="#t1027">1027</a></span><span class="t">        <span class="key">if</span> <span class="key">not</span> <span class="nam">isinstance</span><span class="op">(</span><span class="nam">data</span><span class="op">,</span> <span class="nam">str</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t1028" href="#t1028">1028</a></span><span class="t">            <span class="key">raise</span> <span class="nam">TypeError</span><span class="op">(</span><span class="fst">f&quot;</span><span class="fst">write() argument must be str, not </span><span class="op">{</span><span class="nam">type</span><span class="op">(</span><span class="nam">data</span><span class="op">)</span><span class="op">.</span><span class="nam">__name__</span><span class="op">}</span><span class="fst">&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t1028" href="#t1028">1028</a></span><span class="t">            <span class="key">raise</span> <span class="nam">TypeError</span><span class="op">(</span><span class="fst">f&quot;</span><span class="fst">write() argument must be str, not </span><span class="op">{</span><span class="nam">_type_name</span><span class="op">(</span><span class="nam">data</span><span class="op">)</span><span class="op">}</span><span class="fst">&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t1029" href="#t1029">1029</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t1030" href="#t1030">1030</a></span><span class="t">        <span class="com"># Translate newlines according to Python&#x27;s text I/O semantics</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t1031" href="#t1031">1031</a></span><span class="t">        <span class="nam">text_to_encode</span> <span class="op">=</span> <span class="nam">data</span>&nbsp;</span><span class="r"></span></p>
@@ -1173,7 +1173,7 @@
     <p class="run"><span class="n"><a id="t1089" href="#t1089">1089</a></span><span class="t">    <span class="key">async</span> <span class="key">def</span> <span class="nam">_write_batch_reserved</span><span class="op">(</span><span class="nam">self</span><span class="op">,</span> <span class="nam">data</span><span class="op">:</span> <span class="nam">Any</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">int</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t1090" href="#t1090">1090</a></span><span class="t">        <span class="str">&quot;&quot;&quot;Validate and translate one composite-write batch under reservation.&quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t1091" href="#t1091">1091</a></span><span class="t">        <span class="key">if</span> <span class="key">not</span> <span class="nam">isinstance</span><span class="op">(</span><span class="nam">data</span><span class="op">,</span> <span class="nam">str</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t1092" href="#t1092">1092</a></span><span class="t">            <span class="key">raise</span> <span class="nam">TypeError</span><span class="op">(</span><span class="fst">f&quot;</span><span class="fst">write() argument must be str, not </span><span class="op">{</span><span class="nam">type</span><span class="op">(</span><span class="nam">data</span><span class="op">)</span><span class="op">.</span><span class="nam">__name__</span><span class="op">}</span><span class="fst">&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t1092" href="#t1092">1092</a></span><span class="t">            <span class="key">raise</span> <span class="nam">TypeError</span><span class="op">(</span><span class="fst">f&quot;</span><span class="fst">write() argument must be str, not </span><span class="op">{</span><span class="nam">_type_name</span><span class="op">(</span><span class="nam">data</span><span class="op">)</span><span class="op">}</span><span class="fst">&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t1093" href="#t1093">1093</a></span><span class="t">        <span class="nam">text_to_encode</span> <span class="op">=</span> <span class="nam">data</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t1094" href="#t1094">1094</a></span><span class="t">        <span class="key">if</span> <span class="nam">self</span><span class="op">.</span><span class="nam">_newline</span> <span class="key">is</span> <span class="key">None</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t1095" href="#t1095">1095</a></span><span class="t">            <span class="nam">text_to_encode</span> <span class="op">=</span> <span class="nam">text_to_encode</span><span class="op">.</span><span class="nam">replace</span><span class="op">(</span><span class="str">&quot;\n&quot;</span><span class="op">,</span> <span class="nam">os</span><span class="op">.</span><span class="nam">linesep</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
@@ -2498,7 +2498,7 @@
     <p class="pln"><span class="n"><a id="t2414" href="#t2414">2414</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t2415" href="#t2415">2415</a></span><span class="t">                <span class="key">if</span> <span class="key">not</span> <span class="nam">isinstance</span><span class="op">(</span><span class="nam">line</span><span class="op">,</span> <span class="nam">str</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t2416" href="#t2416">2416</a></span><span class="t">                    <span class="com"># As above; the batch write then raises TypeError.</span>&nbsp;</span><span class="r"></span></p>
-    <p class="par run show_par"><span class="n"><a id="t2417" href="#t2417">2417</a></span><span class="t">                    <span class="key">if</span> <span class="nam">pending</span> <span class="key">or</span> <span class="nam">pending_empty</span><span class="op">:</span>&nbsp;</span><span class="r"><span class="annotate short">2417&#x202F;&#x219B;&#x202F;2419</span><span class="annotate long">line 2417 didn't jump to line 2419 because the condition on line 2417 was always true</span></span></p>
+    <p class="run"><span class="n"><a id="t2417" href="#t2417">2417</a></span><span class="t">                    <span class="key">if</span> <span class="nam">pending</span> <span class="key">or</span> <span class="nam">pending_empty</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t2418" href="#t2418">2418</a></span><span class="t">                        <span class="key">await</span> <span class="nam">self</span><span class="op">.</span><span class="nam">_write_lines_reserved</span><span class="op">(</span><span class="nam">pending</span><span class="op">,</span> <span class="nam">_WriteBudget</span><span class="op">(</span><span class="op">)</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t2419" href="#t2419">2419</a></span><span class="t">                    <span class="key">await</span> <span class="nam">self</span><span class="op">.</span><span class="nam">_write_batch_reserved</span><span class="op">(</span><span class="nam">line</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="mis show_mis"><span class="n"><a id="t2420" href="#t2420">2420</a></span><span class="t">                    <span class="key">continue</span>&nbsp;</span><span class="r"></span></p>
@@ -2638,7 +2638,7 @@
             <a class="nav" href="z_112761b68efa56ea_codec_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-27 13:20 +0000
+            created at 2026-12-27 16:54 +0000
         </p>
     </div>
 </footer>
