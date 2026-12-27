@@ -1,0 +1,121 @@
+armed Sat Dec 26 06:42:47 PST 2026; window Sun Dec 27 00:00:00 PST 2026 to Sun Dec 27 03:00:00 PST 2026; runner f686c7f; freeze=0
+00:00:54 window open; deadline Sun Dec 27 03:00:00 PST 2026
+00:00:59 micro-v210-zlib-ng-r1 (load 0.33 0.27 0.25)
+00:01:17 micro-cand-zlib-ng-r1 (load 0.78 0.37 0.28)
+00:01:35 micro-v210-stdlib-r1 (load 0.76 0.40 0.29)
+00:01:52 micro-cand-stdlib-r1 (load 0.88 0.44 0.31)
+00:02:10 micro-cand-zlib-ng-r2 (load 0.83 0.46 0.32)
+00:02:28 micro-v210-zlib-ng-r2 (load 0.87 0.50 0.33)
+00:02:45 micro-cand-stdlib-r2 (load 0.88 0.52 0.34)
+00:03:03 micro-v210-stdlib-r2 (load 0.98 0.57 0.36)
+00:03:20 micro-v210-zlib-ng-r3 (load 1.49 0.70 0.41)
+00:03:38 micro-cand-zlib-ng-r3 (load 1.35 0.72 0.42)
+00:03:55 micro-v210-stdlib-r3 (load 1.34 0.75 0.44)
+00:04:13 micro-cand-stdlib-r3 (load 1.24 0.77 0.45)
+00:04:31 micro-cand-zlib-ng-r4 (load 1.11 0.76 0.46)
+00:04:48 micro-v210-zlib-ng-r4 (load 1.07 0.78 0.47)
+00:05:06 micro-cand-stdlib-r4 (load 1.19 0.82 0.49)
+00:05:24 micro-v210-stdlib-r4 (load 1.13 0.84 0.50)
+00:05:41 micro-v210-zlib-ng-r5 (load 1.17 0.86 0.51)
+00:05:59 micro-cand-zlib-ng-r5 (load 1.04 0.85 0.52)
+00:06:16 micro-v210-stdlib-r5 (load 0.95 0.84 0.52)
+00:06:34 micro-cand-stdlib-r5 (load 0.96 0.85 0.53)
+00:06:52 micro-cand-zlib-ng-r6 (load 0.97 0.86 0.54)
+00:07:09 micro-v210-zlib-ng-r6 (load 0.90 0.85 0.55)
+00:07:27 micro-cand-stdlib-r6 (load 0.84 0.84 0.55)
+00:07:44 busy=0.50 cores, load 0.89 0.86 0.56, waiting; top:
+00:08:22 micro-v210-stdlib-r6 (load 0.57 0.78 0.54)
+00:08:39 micro-v210-zlib-ng-r7 (load 0.62 0.77 0.55)
+00:08:57 micro-cand-zlib-ng-r7 (load 0.69 0.79 0.55)
+00:09:14 micro-v210-stdlib-r7 (load 0.70 0.78 0.56)
+00:09:32 micro-cand-stdlib-r7 (load 0.69 0.78 0.56)
+00:09:50 micro-cand-zlib-ng-r8 (load 0.86 0.81 0.57)
+00:10:07 micro-v210-zlib-ng-r8 (load 0.81 0.80 0.57)
+00:10:25 micro-cand-stdlib-r8 (load 0.78 0.80 0.58)
+00:10:42 micro-v210-stdlib-r8 (load 0.75 0.79 0.58)
+00:11:00 busy=0.50 cores, load 0.74 0.79 0.58, waiting; top:
+00:11:37 micro-v210-zlib-ng-r9 (load 0.41 0.70 0.56)
+00:11:55 micro-cand-zlib-ng-r9 (load 0.56 0.72 0.57)
+00:12:13 micro-v210-stdlib-r9 (load 0.65 0.73 0.58)
+00:12:30 micro-cand-stdlib-r9 (load 0.83 0.77 0.59)
+00:12:48 micro-cand-zlib-ng-r10 (load 0.80 0.77 0.60)
+00:13:05 micro-v210-zlib-ng-r10 (load 0.77 0.76 0.60)
+00:13:23 micro-cand-stdlib-r10 (load 0.75 0.76 0.60)
+00:13:41 micro-v210-stdlib-r10 (load 0.73 0.76 0.60)
+00:13:58 suite-v210-zlib-ng-r1 (load 0.89 0.79 0.62)
+00:14:11 suite-cand-zlib-ng-r1 (load 0.82 0.78 0.62)
+00:14:24 suite-v210-stdlib-r1 (load 0.93 0.81 0.63)
+00:14:38 suite-cand-stdlib-r1 (load 0.80 0.78 0.62)
+00:14:52 suite-cand-zlib-ng-r2 (load 0.76 0.77 0.62)
+00:15:05 busy=1.22 cores, load 0.81 0.79 0.63, waiting; top:
+00:15:42 suite-v210-zlib-ng-r2 (load 0.81 0.81 0.64)
+00:15:55 suite-cand-stdlib-r2 (load 0.85 0.81 0.65)
+00:16:09 suite-v210-stdlib-r2 (load 0.80 0.81 0.65)
+00:16:23 suite-v210-zlib-ng-r3 (load 0.83 0.81 0.65)
+00:16:36 suite-cand-zlib-ng-r3 (load 0.86 0.82 0.66)
+00:16:49 suite-v210-stdlib-r3 (load 0.81 0.82 0.66)
+00:17:03 suite-cand-stdlib-r3 (load 0.85 0.82 0.66)
+00:17:17 busy=0.50 cores, load 0.95 0.85 0.67, waiting; top:
+00:17:54 suite-cand-zlib-ng-r4 (load 0.57 0.76 0.65)
+00:18:07 suite-v210-zlib-ng-r4 (load 0.55 0.75 0.64)
+00:18:20 suite-cand-stdlib-r4 (load 0.57 0.74 0.64)
+00:18:33 suite-v210-stdlib-r4 (load 0.59 0.74 0.64)
+00:18:47 suite-v210-zlib-ng-r5 (load 0.73 0.77 0.65)
+00:19:00 suite-cand-zlib-ng-r5 (load 0.71 0.76 0.65)
+00:19:13 suite-v210-stdlib-r5 (load 0.70 0.76 0.65)
+00:19:27 suite-cand-stdlib-r5 (load 0.66 0.75 0.65)
+00:19:41 suite-cand-zlib-ng-r6 (load 0.58 0.73 0.65)
+00:19:54 suite-v210-zlib-ng-r6 (load 0.60 0.72 0.65)
+00:20:07 suite-cand-stdlib-r6 (load 0.58 0.72 0.64)
+00:20:21 suite-v210-stdlib-r6 (load 0.59 0.71 0.64)
+00:20:35 suite-v210-zlib-ng-r7 (load 0.60 0.71 0.64)
+00:20:48 suite-cand-zlib-ng-r7 (load 0.61 0.71 0.64)
+00:21:01 suite-v210-stdlib-r7 (load 0.59 0.70 0.64)
+00:21:15 suite-cand-stdlib-r7 (load 0.68 0.72 0.65)
+00:21:29 suite-cand-zlib-ng-r8 (load 0.67 0.71 0.65)
+00:21:42 suite-v210-zlib-ng-r8 (load 0.64 0.71 0.65)
+00:21:55 suite-cand-stdlib-r8 (load 0.72 0.72 0.65)
+00:22:09 suite-v210-stdlib-r8 (load 0.77 0.73 0.66)
+00:22:23 m247-cand-plain-r1
+00:22:29 m247-cand-batch-r1
+00:22:34 m247-cand-noyield-r1
+00:22:40 m247-cand-both-r1
+00:22:45 m247-a1-plain-r1
+00:22:51 m247-cand-batch-r2
+00:22:56 m247-cand-noyield-r2
+00:23:02 m247-cand-both-r2
+00:23:07 m247-a1-plain-r2
+00:23:13 m247-cand-plain-r2
+00:23:18 m247-cand-noyield-r3
+00:23:24 m247-cand-both-r3
+00:23:29 m247-a1-plain-r3
+00:23:35 m247-cand-plain-r3
+00:23:40 m247-cand-batch-r3
+00:23:46 busy=0.51 cores, load 0.39 0.63 0.63, waiting; top:
+00:24:23 m247-cand-both-r4
+00:24:28 m247-a1-plain-r4
+00:24:34 m247-cand-plain-r4
+00:24:39 m247-cand-batch-r4
+00:24:45 m247-cand-noyield-r4
+00:24:50 m247-a1-plain-r5
+00:24:56 m247-cand-plain-r5
+00:25:01 m247-cand-batch-r5
+00:25:07 m247-cand-noyield-r5
+00:25:12 m247-cand-both-r5
+00:25:17 m247-cand-plain-r6
+00:25:23 m247-cand-batch-r6
+00:25:28 m247-cand-noyield-r6
+00:25:34 m247-cand-both-r6
+00:25:39 m247-a1-plain-r6
+00:25:45 m247-cand-batch-r7
+00:25:50 m247-cand-noyield-r7
+00:25:56 m247-cand-both-r7
+00:26:01 m247-a1-plain-r7
+00:26:07 m247-cand-plain-r7
+00:26:12 m247-cand-noyield-r8
+00:26:18 m247-cand-both-r8
+00:26:23 m247-a1-plain-r8
+00:26:29 m247-cand-plain-r8
+00:26:34 m247-cand-batch-r8
+00:26:35 finished
+00:26:35 exit
