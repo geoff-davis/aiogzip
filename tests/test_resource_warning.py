@@ -154,6 +154,27 @@ async def test_a_metaclass_cannot_break_open_or_the_warning(path):
     assert f"unclosed Handle name={str(path)!r} mode='rb'" in messages
 
 
+async def test_a_class_name_cannot_break_the_warning(path):
+    class Name(str):
+        def __str__(self):
+            raise RuntimeError("no str")
+
+        def __format__(self, spec):
+            raise RuntimeError("no format")
+
+    class Handle(aiogzip.AsyncGzipBinaryFile):
+        pass
+
+    Handle.__name__ = Name("AsyncGzipRenamed")
+    f = await Handle(path, "rb")
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        del f
+        messages = _collected(caught)
+    assert len(messages) == 1
+    assert messages[0].startswith("unclosed AsyncGzipRenamed ")
+
+
 async def test_a_cancelled_open_is_silent():
     entered = asyncio.Event()
 

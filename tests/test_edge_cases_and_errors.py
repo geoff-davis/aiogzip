@@ -309,6 +309,21 @@ class TestEdgeCasesAndErrors:
             with pytest.raises(TypeError, match="write\\(\\) argument must be str"):
                 await f.write(b"bytes")  # type: ignore
 
+    @pytest.mark.parametrize("method", ["write", "writelines"])
+    async def test_text_write_type_error_runs_no_metaclass_code(self, tmp_path, method):
+        class Meta(type):
+            @property
+            def __name__(cls):
+                raise RuntimeError("metadata unavailable")
+
+        class Bad(metaclass=Meta):
+            pass
+
+        value = Bad() if method == "write" else [Bad()]
+        async with AsyncGzipTextFile(tmp_path / "bad.gz", "wt") as f:
+            with pytest.raises(TypeError, match="must be str, not Bad$"):
+                await getattr(f, method)(value)
+
     @pytest.mark.parametrize("value", [5, b"bytes", None])
     async def test_text_write_type_error_names_the_type(self, tmp_path, value):
         message = f"write() argument must be str, not {type(value).__name__}"

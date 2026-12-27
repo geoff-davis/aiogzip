@@ -1025,7 +1025,7 @@ class AsyncGzipTextFile:
             raise ValueError("File not opened. Call await open() or use async with.")
 
         if not isinstance(data, str):
-            raise TypeError(f"write() argument must be str, not {type(data).__name__}")
+            raise TypeError(f"write() argument must be str, not {_type_name(data)}")
 
         # Translate newlines according to Python's text I/O semantics
         text_to_encode = data
@@ -1089,7 +1089,7 @@ class AsyncGzipTextFile:
     async def _write_batch_reserved(self, data: Any) -> int:
         """Validate and translate one composite-write batch under reservation."""
         if not isinstance(data, str):
-            raise TypeError(f"write() argument must be str, not {type(data).__name__}")
+            raise TypeError(f"write() argument must be str, not {_type_name(data)}")
         text_to_encode = data
         if self._newline is None:
             text_to_encode = text_to_encode.replace("\n", os.linesep)
